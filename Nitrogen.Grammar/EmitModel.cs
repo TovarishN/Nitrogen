@@ -209,6 +209,17 @@ internal sealed class EmitModel
             foreach (var alternative in extend.Alternatives)
                 kinds.Add(new KindInfo(alternative.Name, kinds.Count + 1, alternative.Span, null, alternative, target, target.Module.Name));
         }
+        foreach (var owner in kinds.ToArray())
+        {
+            var body = owner.Alternative?.Body ?? (owner.Rule as SyntaxRule)?.Body;
+            if (body is not LexicalBlockExpr block) continue;
+            foreach (var local in block.Declarations)
+            {
+                string name = LexicalRules.KindName(owner.Name, local.Name.Name);
+                var rule = new SyntaxRule(name, local.Body, local.Span);
+                kinds.Add(new KindInfo(name, kinds.Count + 1, local.Span, rule, null, null, owner.ImplicitModule));
+            }
+        }
         return kinds;
     }
 

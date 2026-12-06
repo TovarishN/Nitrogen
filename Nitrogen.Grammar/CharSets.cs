@@ -97,6 +97,18 @@ internal sealed class FirstSets
             case AnyCharExpr:
                 set.AddAny();
                 break;
+            case CaptureRunExpr capture:
+                set.Add(capture.Character);
+                break;
+            case MatchRunExpr run:
+                set.Add(run.Character);
+                break;
+            case LexicalBlockExpr block:
+                return Of(block.Body, module, implicitModule, visiting);
+            case InlineLexicalExpr local:
+                return Of(local.Body, module, implicitModule, visiting);
+            case LexicalBoundaryExpr boundary:
+                return Of(boundary.Inner, module, implicitModule, visiting);
             case ContextTestExpr:
                 break;
             case ContextScopeExpr context:

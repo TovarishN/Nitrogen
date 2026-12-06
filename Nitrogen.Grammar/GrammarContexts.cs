@@ -108,6 +108,6 @@ internal static class GrammarContextSyntax
 
     public static bool NoNode(Expr expr) => expr switch
     {
-        LabeledExpr l=>NoNode(l.Inner),ContextScopeExpr c=>NoNode(c.Inner),PredicateExpr or ContextTestExpr=>true,_=>false,
+        LabeledExpr l=>NoNode(l.Inner),ContextScopeExpr c=>NoNode(c.Inner),LexicalBoundaryExpr { Kind: LexicalBoundary.Spaced } b=>NoNode(b.Inner),PredicateExpr or ContextTestExpr=>true,_=>false,
     };
 }

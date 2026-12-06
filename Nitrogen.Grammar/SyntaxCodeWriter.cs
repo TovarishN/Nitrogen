@@ -6,7 +6,7 @@ namespace Nitrogen.Grammar;
 /// Emits syntax rules and extensible alternatives. Every element becomes a bool expression that
 /// pushes exactly one node (none for a predicate) and leaves no trace when it fails.
 /// </summary>
-internal sealed class SyntaxCodeWriter
+internal sealed partial class SyntaxCodeWriter
 {
     readonly EmitModel _model;
     readonly ModuleInfo _info;
@@ -25,6 +25,7 @@ internal sealed class SyntaxCodeWriter
 
     public static IReadOnlyList<Expr> Elements(Expr body)
     {
+        if (body is LexicalBlockExpr block) return LexicalRules.Elements(block.Body);
         body=GrammarContextSyntax.Unwrap(body);
         if (GrammarContextSyntax.SharedChoice(body) is { } choice) return GrammarContextSyntax.FlatElements(choice.Alternatives[0]).ToList();
         return body is SequenceExpr sequence ? sequence.Items.ToList() : new List<Expr> { body };
@@ -57,6 +58,13 @@ internal sealed class SyntaxCodeWriter
             .Append($"        bool parsed = Parse{rule.Name}__(ref s);\n")
             .Append($"        s.EndRule({_info.KindsName}.{CSharpText.Identifier(rule.Name)}, at, outer, parsed);\n")
             .Append("        return parsed;\n    }\n\n");
+        if (rule.Body is LexicalBlockExpr lexical)
+        {
+            WriteLexicalBlock(b, $"Parse{rule.Name}__", lexical, $"{_info.KindsName}.{CSharpText.Identifier(rule.Name)}", module, null,
+                module.Name + "." + rule.Name);
+            return;
+        }
+
         string implementation=RootContextBody(b,$"Parse{rule.Name}__",rule.Body,module,null);
         b.Append($"    static bool {implementation}(ref ParserState s)\n    {{\n");
         b.Append($"        if (s.TryHole({CSharpText.Literal(module.Name + "." + rule.Name)})) return true;\n");
@@ -111,6 +119,11 @@ internal sealed class SyntaxCodeWriter
         var point = kind.Point!;
         string implicitModule = kind.ImplicitModule!;
         var module = _info.Module;
+        if (alternative.Body is LexicalBlockExpr lexical)
+        {
+            WriteLexicalBlock(b, MethodName(kind), lexical, null, module, implicitModule);
+            return;
+        }
         bool postfix = _model.Analysis.IsPostfix(alternative, module, implicitModule, point.Key);
         if (GrammarContextSyntax.SharedChoice(alternative.Body) is { } choiceBody)
         {
@@ -244,6 +257,8 @@ internal sealed class SyntaxCodeWriter
         {
             case LabeledExpr labeled:
                 return MayBeListOrNull(labeled.Inner, module, implicitModule, aliases);
+            case LexicalBoundaryExpr { Kind: not LexicalBoundary.Text } boundary:
+                return MayBeListOrNull(boundary.Inner, module, implicitModule, aliases);
             case ContextScopeExpr context:
                 return MayBeListOrNull(context.Inner,module,implicitModule,aliases);
             case ContextTestExpr:
