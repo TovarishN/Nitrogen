@@ -12,12 +12,12 @@ public readonly record struct ParseMark(
 /// </summary>
 public unsafe ref partial struct ParserState
 {
-    readonly ReadOnlySpan<char> _text;
+    ReadOnlySpan<char> _text;
     readonly delegate*<ReadOnlySpan<char>, int, int> _trivia;
     readonly AsciiSet _triviaStart;
     readonly bool _tracking; // the arena's Tracking when the parse started, kept here for the hot paths
     internal readonly BuildArena Arena;
-    internal readonly MemoTable Memo;
+    internal MemoTable Memo;
 
     /// <summary>The language being parsed; needed by extensible rules. Null only in unit tests of the primitives.</summary>
     internal Language? Language { get; init; }
@@ -132,7 +132,7 @@ public unsafe ref partial struct ParserState
     }
 
     /// <summary>A reparse's previous result and edits; null in any other parse.</summary>
-    internal ReuseContext? Reuse { get; init; }
+    internal ReuseContext? Reuse { get; set; }
 
     /// <summary>
     /// In a reparse, reuses the previous result of <paramref name="rule"/> called at this position when what it
@@ -166,7 +166,7 @@ public unsafe ref partial struct ParserState
     public void EndRule(long rule, int start, int outer, bool parsed)
     {
         int examined = EndExamined(outer);
-        if (parsed) Arena.AddRecord(new ReuseRecord(rule, start, Position, examined, Arena.ChildStack[Arena.ChildStackCount - 1], GrammarContext));
+        if (parsed && !InBoundedSyntax) Arena.AddRecord(new ReuseRecord(rule, start, Position, examined, Arena.ChildStack[Arena.ChildStackCount - 1], GrammarContext));
     }
 
     public bool AtEnd
@@ -408,6 +408,7 @@ public unsafe ref partial struct ParserState
     }
 
     internal bool InStrictRecovery { get; private set; }
+    internal bool InBoundedSyntax { get; private set; }
 
     // ---- the recovery pass (issue 235) ----
 

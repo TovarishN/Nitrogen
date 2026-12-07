@@ -319,6 +319,10 @@ public sealed unsafe partial class Language
                 return ParseResult.Succeeded(TreeFreezer.Freeze(arena, arena.ChildStack[0], text, this), arena);
             return ParseResult.Failed(TreeFreezer.ErrorTree(text, this), arena, ParseResult.CaptureFailure(arena));
         }
+        catch (BoundedQuotationException error)
+        {
+            return ParseResult.UnsupportedBoundedQuotation(TreeFreezer.ErrorTree(text, this), context.Arena, error.Position);
+        }
         finally
         {
             ParseContext.Release(context);

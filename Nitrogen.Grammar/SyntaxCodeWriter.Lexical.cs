@@ -84,6 +84,9 @@ internal sealed partial class SyntaxCodeWriter
                 case MatchRunExpr run:
                     WriteRun(code, run);
                     break;
+                case BoundedExpr bounded:
+                    WriteBounded(code, bounded);
+                    break;
                 case LexicalBoundaryExpr boundary:
                     WriteBoundary(code, boundary);
                     break;
@@ -146,6 +149,40 @@ internal sealed partial class SyntaxCodeWriter
             code.Append($"        int length = s.MeasureRun({CSharpText.CharLiteral(run.Character)});\n")
                 .Append($"        if ({invalid}) return false;\n")
                 .Append($"        s.PushLeaf(SyntaxKinds.Literal, s.Position + {consumed});\n        return true;\n");
+        }
+
+        void WriteBounded(StringBuilder code, BoundedExpr group)
+        {
+            if (_writer._quotationSyntaxOnly)
+            {
+                code.Append("        return s.RejectBoundedQuotation();\n");
+                return;
+            }
+
+            int finder = Enumerable.Range(0, _module.Boundaries.Count)
+                .First(index => _module.Boundaries[index].Name.Name == group.Boundary.Name);
+            string bodyName = "ParseBoundedBody" + (++_writer._counter);
+            code.Append($"        return s.ParseBounded(s_boundary{finder}, &{bodyName}, {CSharpText.Literal(group.Boundary.Name)});\n");
+
+            var emitted = new StringBuilder($"    static bool {bodyName}(ref ParserState s)\n    {{\n");
+            int optionalIndex = 0;
+            foreach (var item in LexicalRules.Elements(group.Body))
+            {
+                var field = LexicalRules.Bare(item);
+                bool optional = field is RepeatExpr;
+                if (field is RepeatExpr repeat) field = LexicalRules.Bare(repeat.Inner);
+                var call = (LexicalBoundaryExpr)field;
+                string match = _writer.Element(call.Inner, _module, _implicitModule, 0);
+                if (optional)
+                {
+                    string mark = "optional" + (++optionalIndex);
+                    emitted.Append($"        var {mark} = s.Mark();\n        s.SkipTrivia();\n")
+                        .Append($"        if (!{match}) {{ s.Reset({mark}); s.PushEmpty(); }}\n");
+                }
+                else
+                    emitted.Append($"        s.SkipTrivia();\n        if (!{match}) return false;\n");
+            }
+            _writer._helpers.Append(emitted).Append("        return true;\n    }\n\n");
         }
 
         void WriteBoundary(StringBuilder code, LexicalBoundaryExpr boundary)

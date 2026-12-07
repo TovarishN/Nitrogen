@@ -70,7 +70,8 @@ public sealed unsafe partial class Language
         if (!parsed.Success || parsed.HasErrors)
         {
             foreach (var diagnostic in parsed.Diagnostics)
-                diagnostics.Add(new("NQP0001", diagnostic.Span, parsed.FormatMessage(diagnostic)));
+                diagnostics.Add(new(diagnostic.Code == DiagnosticCode.BoundedQuotation ? "NQP0012" : "NQP0001",
+                    diagnostic.Span, parsed.FormatMessage(diagnostic)));
             if (diagnostics.Count == 0) diagnostics.Add(new("NQP0001", default, "The pattern did not parse."));
         }
         else

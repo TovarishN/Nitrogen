@@ -21,6 +21,8 @@ public enum DiagnosticCode : ushort
     Skipped = 5,
     /// <summary>Recovery skipped input left after the start rule.</summary>
     ExpectedEndOfInput = 6,
+    /// <summary>A quotation entered a group that needs a source boundary finder.</summary>
+    BoundedQuotation = 7,
 }
 
 /// <summary>An allocation-free diagnostic. Format the text with <see cref="ParseResult.FormatMessage"/>.</summary>

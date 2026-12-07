@@ -55,16 +55,23 @@ public static unsafe class ExtensibleRules
 
         var callerPoint = s.CallPoint;
         int callerFlags = s.CallFlags;
+        bool triedCandidate = true;
+        bool parsed;
+        int examined;
         s.CallPoint = point;
         s.CallFlags = callFlags;
-        // A template's hole is a whole prefix result: operators may extend past it, never into it.
-        bool triedCandidate = true;
-        bool parsed = (s.InTemplate && s.TryHole(point.Decl.QualifiedName)) || ParsePrefix(ref s, point, out triedCandidate);
-        if (parsed) ParsePostfix(ref s, point, minPrecedence);
-        s.CallPoint = callerPoint;
-        s.CallFlags = callerFlags;
-
-        int examined = arena.Tracking ? s.EndExamined(outer) : 0;
+        try
+        {
+            // A template's hole is a whole prefix result: operators may extend past it, never into it.
+            parsed = (s.InTemplate && s.TryHole(point.Decl.QualifiedName)) || ParsePrefix(ref s, point, out triedCandidate);
+            if (parsed) ParsePostfix(ref s, point, minPrecedence);
+        }
+        finally
+        {
+            s.CallPoint = callerPoint;
+            s.CallFlags = callerFlags;
+            examined = arena.Tracking ? s.EndExamined(outer) : 0;
+        }
         if (!parsed)
         {
             // A failure that ran no candidate is as cheap to rediscover as to look up.
@@ -81,7 +88,7 @@ public static unsafe class ExtensibleRules
             s.Memo.Set(ruleKey, start, node, s.Position, examined, s.GrammarContext);
             arena.MemoWrites++;
         }
-        if (arena.Tracking)
+        if (arena.Tracking && !s.InBoundedSyntax)
             arena.AddRecord(new ReuseRecord(ReuseRecord.ExtensibleTag | (uint)ruleKey, start, s.Position, examined, node, s.GrammarContext));
         return true;
     }

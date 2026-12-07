@@ -263,9 +263,16 @@ public sealed unsafe class ScopesModule : SyntaxModule
         if (!s.Tracking) return ParseFile__(ref s);
         if (s.TryReuse(ScopesKinds.File)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseFile__(ref s);
-        s.EndRule(ScopesKinds.File, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseFile__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(ScopesKinds.File, at, outer, parsed);
+        }
     }
 
     static bool ParseFile__(ref ParserState s)
@@ -284,9 +291,16 @@ public sealed unsafe class ScopesModule : SyntaxModule
         if (!s.Tracking) return ParseUnit__(ref s);
         if (s.TryReuse(ScopesKinds.Unit)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseUnit__(ref s);
-        s.EndRule(ScopesKinds.Unit, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseUnit__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(ScopesKinds.Unit, at, outer, parsed);
+        }
     }
 
     static bool ParseUnit__(ref ParserState s)
@@ -389,9 +403,16 @@ public sealed unsafe class ScopesModule : SyntaxModule
         if (!s.Tracking) return ParseSequential__(ref s);
         if (s.TryReuse(ScopesKinds.Sequential)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseSequential__(ref s);
-        s.EndRule(ScopesKinds.Sequential, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseSequential__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(ScopesKinds.Sequential, at, outer, parsed);
+        }
     }
 
     static bool ParseSequential__(ref ParserState s)
@@ -498,9 +519,16 @@ public sealed unsafe class ScopesModule : SyntaxModule
         if (!s.Tracking) return ParseSequentialExport__(ref s);
         if (s.TryReuse(ScopesKinds.SequentialExport)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseSequentialExport__(ref s);
-        s.EndRule(ScopesKinds.SequentialExport, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseSequentialExport__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(ScopesKinds.SequentialExport, at, outer, parsed);
+        }
     }
 
     static bool ParseSequentialExport__(ref ParserState s)
@@ -607,9 +635,16 @@ public sealed unsafe class ScopesModule : SyntaxModule
         if (!s.Tracking) return ParseGlobal__(ref s);
         if (s.TryReuse(ScopesKinds.Global)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseGlobal__(ref s);
-        s.EndRule(ScopesKinds.Global, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseGlobal__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(ScopesKinds.Global, at, outer, parsed);
+        }
     }
 
     static bool ParseGlobal__(ref ParserState s)
@@ -664,9 +699,16 @@ public sealed unsafe class ScopesModule : SyntaxModule
         if (!s.Tracking) return ParseGlobalGen__(ref s);
         if (s.TryReuse(ScopesKinds.GlobalGen)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseGlobalGen__(ref s);
-        s.EndRule(ScopesKinds.GlobalGen, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseGlobalGen__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(ScopesKinds.GlobalGen, at, outer, parsed);
+        }
     }
 
     static bool ParseGlobalGen__(ref ParserState s)
@@ -721,9 +763,16 @@ public sealed unsafe class ScopesModule : SyntaxModule
         if (!s.Tracking) return ParseLet__(ref s);
         if (s.TryReuse(ScopesKinds.Let)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseLet__(ref s);
-        s.EndRule(ScopesKinds.Let, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseLet__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(ScopesKinds.Let, at, outer, parsed);
+        }
     }
 
     static bool ParseLet__(ref ParserState s)
@@ -830,9 +879,16 @@ public sealed unsafe class ScopesModule : SyntaxModule
         if (!s.Tracking) return ParseUse__(ref s);
         if (s.TryReuse(ScopesKinds.Use)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseUse__(ref s);
-        s.EndRule(ScopesKinds.Use, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseUse__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(ScopesKinds.Use, at, outer, parsed);
+        }
     }
 
     static bool ParseUse__(ref ParserState s)
@@ -887,9 +943,16 @@ public sealed unsafe class ScopesModule : SyntaxModule
         if (!s.Tracking) return ParseBlock__(ref s);
         if (s.TryReuse(ScopesKinds.Block)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseBlock__(ref s);
-        s.EndRule(ScopesKinds.Block, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseBlock__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(ScopesKinds.Block, at, outer, parsed);
+        }
     }
 
     static bool ParseBlock__(ref ParserState s)
@@ -952,9 +1015,16 @@ public sealed unsafe class ScopesModule : SyntaxModule
         if (!s.Tracking) return ParseGen__(ref s);
         if (s.TryReuse(ScopesKinds.Gen)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseGen__(ref s);
-        s.EndRule(ScopesKinds.Gen, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseGen__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(ScopesKinds.Gen, at, outer, parsed);
+        }
     }
 
     static bool ParseGen__(ref ParserState s)
@@ -1009,9 +1079,16 @@ public sealed unsafe class ScopesModule : SyntaxModule
         if (!s.Tracking) return ParseGenName__(ref s);
         if (s.TryReuse(ScopesKinds.GenName)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseGenName__(ref s);
-        s.EndRule(ScopesKinds.GenName, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseGenName__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(ScopesKinds.GenName, at, outer, parsed);
+        }
     }
 
     static bool ParseGenName__(ref ParserState s)

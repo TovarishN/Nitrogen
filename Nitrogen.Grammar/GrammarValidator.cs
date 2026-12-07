@@ -41,6 +41,18 @@ public static class GrammarValidator
             var contextNames = new HashSet<string>(StringComparer.Ordinal);
             foreach(var context in module.Contexts)
                 if(!contextNames.Add(context.Name)) Report(GrammarCodes.DuplicateContext,$"duplicate context '{context.Name}'",context.Span,module);
+            var boundaryNames = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var boundary in module.Boundaries)
+            {
+                string name = boundary.Name.Name;
+                if (!boundaryNames.Add(name) || module.Rules.Any(rule => rule.Name == name) ||
+                    module.Functions.Any(function => function.Name.Name == name) ||
+                    module.Helpers.Any(helper => helper.Name.Name == name) ||
+                    module.Contexts.Any(context => context.Name == name))
+                    Report(GrammarCodes.LexicalBlock, $"boundary name '{name}' is already declared", boundary.Name.Span, module);
+                if (boundary.Method.Name.IndexOf('.') < 0)
+                    Report(GrammarCodes.LexicalBlock, "a boundary finder needs a fully qualified static method", boundary.Method.Span, module);
+            }
             CheckSymbols(module);
             _analysis.Helpers.CheckDeclarations(module, Report);
 
@@ -560,6 +572,8 @@ public static class GrammarValidator
                     "a repeated lexical expression must consume input",
                 SeparatedListExpr list when Nullable(list.Item) || Nullable(list.Separator) =>
                     "both parts of a lexical separated list must consume input",
+                BoundedExpr bounded when LexicalRules.Elements(bounded.Body).FirstOrDefault() is { } first && Nullable(first) =>
+                    "the first parse call in a bounded group must consume input",
                 LexicalBoundaryExpr { Kind: LexicalBoundary.Text } text when Nullable(text.Inner) =>
                     "a text expression must consume input",
                 _ => null,
@@ -582,18 +596,21 @@ public static class GrammarValidator
                     CheckLexicalProgress(block.Body, module, implicitModule);
                     CheckExpr(block.Body, module, implicitModule, inToken, inLexical: true);
                     break;
+                case BoundedExpr bounded:
+                    CheckExpr(bounded.Body, module, implicitModule, inToken, inLexical);
+                    break;
                 case LexicalBoundaryExpr boundary:
                     CheckExpr(boundary.Inner, module, implicitModule, inToken, inLexical);
                     break;
                 case SequenceExpr sequence:
                 {
                     var labels = new HashSet<string>(StringComparer.Ordinal);
-                    foreach (var item in sequence.Items)
-                    {
+                    var fields = inLexical ? LexicalRules.ShapeElements(sequence) : sequence.Items;
+                    foreach (var item in fields)
                         if (item is LabeledExpr labeled && !labels.Add(labeled.Label))
                             Report(GrammarCodes.DuplicateLabel, $"label '{labeled.Label}' is used twice", labeled.Span, module);
+                    foreach (var item in sequence.Items)
                         CheckExpr(item, module, implicitModule, inToken, inLexical);
-                    }
                     break;
                 }
                 case ChoiceExpr choice:
@@ -728,6 +745,9 @@ public static class GrammarValidator
                     break;
                 case InlineLexicalExpr local:
                     AddFirsts(local.Body, module, implicitModule, firsts);
+                    break;
+                case BoundedExpr bounded:
+                    AddFirsts(bounded.Body, module, implicitModule, firsts);
                     break;
                 case LexicalBoundaryExpr boundary:
                     AddFirsts(boundary.Inner, module, implicitModule, firsts);

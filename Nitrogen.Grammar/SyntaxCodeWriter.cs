@@ -12,23 +12,25 @@ internal sealed partial class SyntaxCodeWriter
     readonly ModuleInfo _info;
     readonly TokenCodeWriter _tokens;
     readonly StringBuilder _helpers;
+    readonly bool _quotationSyntaxOnly;
     int _counter;
     readonly Dictionary<RecoverySite, string> _siteFields = new();
 
-    public SyntaxCodeWriter(EmitModel model, ModuleInfo info, TokenCodeWriter tokens, StringBuilder helpers)
+    public SyntaxCodeWriter(EmitModel model, ModuleInfo info, TokenCodeWriter tokens, StringBuilder helpers, bool quotationSyntaxOnly)
     {
         _model = model;
         _info = info;
         _tokens = tokens;
         _helpers = helpers;
+        _quotationSyntaxOnly = quotationSyntaxOnly;
     }
 
     public static IReadOnlyList<Expr> Elements(Expr body)
     {
-        if (body is LexicalBlockExpr block) return LexicalRules.Elements(block.Body);
+        if (body is LexicalBlockExpr block) return LexicalRules.ShapeElements(block.Body);
         body=GrammarContextSyntax.Unwrap(body);
         if (GrammarContextSyntax.SharedChoice(body) is { } choice) return GrammarContextSyntax.FlatElements(choice.Alternatives[0]).ToList();
-        return body is SequenceExpr sequence ? sequence.Items.ToList() : new List<Expr> { body };
+        return LexicalRules.ShapeElements(body);
     }
 
     public static string MethodName(KindInfo kind) => $"Parse{kind.Point!.Rule.Name}_{kind.Alternative!.Name}";
@@ -55,9 +57,11 @@ internal sealed partial class SyntaxCodeWriter
             .Append($"        if (!s.Tracking) return Parse{rule.Name}__(ref s);\n")
             .Append($"        if (s.TryReuse({_info.KindsName}.{CSharpText.Identifier(rule.Name)})) return true;\n")
             .Append("        int at = s.Position, outer = s.BeginExamined();\n")
-            .Append($"        bool parsed = Parse{rule.Name}__(ref s);\n")
-            .Append($"        s.EndRule({_info.KindsName}.{CSharpText.Identifier(rule.Name)}, at, outer, parsed);\n")
-            .Append("        return parsed;\n    }\n\n");
+            .Append("        bool parsed = false;\n        try\n        {\n")
+            .Append($"            parsed = Parse{rule.Name}__(ref s);\n")
+            .Append("            return parsed;\n        }\n        finally\n        {\n")
+            .Append($"            s.EndRule({_info.KindsName}.{CSharpText.Identifier(rule.Name)}, at, outer, parsed);\n")
+            .Append("        }\n    }\n\n");
         if (rule.Body is LexicalBlockExpr lexical)
         {
             WriteLexicalBlock(b, $"Parse{rule.Name}__", lexical, $"{_info.KindsName}.{CSharpText.Identifier(rule.Name)}", module, null,

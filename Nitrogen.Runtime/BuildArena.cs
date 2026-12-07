@@ -7,7 +7,7 @@ namespace Nitrogen;
 /// frames that are still open. A child entry may be <see cref="SyntaxTree.NoNode"/>, a null slot
 /// (absent optional or empty list); readers of child entries skip it.
 /// </summary>
-internal sealed class BuildArena
+internal sealed partial class BuildArena
 {
     public const int MaxExpected = 32;
 

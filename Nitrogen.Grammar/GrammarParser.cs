@@ -160,6 +160,7 @@ public static class GrammarParser
             var helpers = new List<QuoteHelperDecl>();
             var functions = new List<GrammarFunctionDecl>();
             var contexts = new List<NameDecl>();
+            var boundaries = new List<BoundaryDecl>();
             var patterns = new List<NamedPatternDecl>();
             while (!At(TokenKind.RBrace))
             {
@@ -179,6 +180,15 @@ public static class GrammarParser
                     string module = ExpectName("a module name");
                     var semicolon = Expect(TokenKind.Semicolon, "';'");
                     usings.Add(new UsingDecl(module, GrammarSpan.FromBounds(keyword.Start, semicolon.End)));
+                }
+                else if (AtKeyword("boundary"))
+                {
+                    var keyword = Advance();
+                    var boundary = Name(Expect(TokenKind.Identifier, "a boundary name"));
+                    Expect(TokenKind.Equals, "'='");
+                    var method = Name(Expect(TokenKind.QualifiedName, "a fully qualified static method"));
+                    var end = Expect(TokenKind.Semicolon, "';'");
+                    boundaries.Add(new(boundary, method, GrammarSpan.FromBounds(keyword.Start, end.End)));
                 }
                 else if (AtKeyword("context"))
                 {
@@ -271,7 +281,7 @@ public static class GrammarParser
             var close = Advance();
             return new ModuleDecl(name, usings.ToArray(), rules.ToArray(), extends.ToArray(),
                 GrammarSpan.FromBounds(start.Start, close.End), symbols.ToArray(), builtins.ToArray(), symbolProperties.ToArray(), helpers.ToArray(), functions.ToArray(),
-                patterns.ToArray()) { Contexts = contexts.ToArray() };
+                patterns.ToArray()) { Contexts = contexts.ToArray(), Boundaries = boundaries.ToArray() };
         }
 
         NamedPatternDecl ParseNamedPattern()
@@ -546,6 +556,19 @@ public static class GrammarParser
         {
             if (AtKeyword("lexical") && Next.Kind == TokenKind.LBrace && Attempt(ParseLexicalBlock) is { } block)
                 return block;
+            if (_insideLexicalBlock && AtKeyword("bounded") && AtCall() &&
+                TokenAt(_position + 2).Kind == TokenKind.Identifier &&
+                TokenAt(_position + 3).Kind == TokenKind.RParen && TokenAt(_position + 4).Kind == TokenKind.LBrace)
+            {
+                int start = Advance().Start;
+                Advance();
+                var boundary = Name(Advance());
+                Advance();
+                Advance();
+                var body = ParseExpr();
+                var close = Expect(TokenKind.RBrace, "'}'");
+                return new BoundedExpr(boundary, body, GrammarSpan.FromBounds(start, close.End));
+            }
             if (_insideLexicalBlock && AtCall() && Current.Value is "capture" or "run" or "text" or "spaced" or "parse")
                 return ParseLexicalOperation();
             if (AtKeyword("context") && Next.Kind == TokenKind.LParen)

@@ -136,6 +136,7 @@ internal sealed partial class GrammarAnalysis
         LexicalBlockExpr block => IsNullable(block.Body, module, implicitModule),
         InlineLexicalExpr local => IsNullable(local.Body, module, implicitModule),
         LexicalBoundaryExpr boundary => IsNullable(boundary.Inner, module, implicitModule),
+        BoundedExpr bounded => IsNullable(bounded.Body, module, implicitModule),
         ContextTestExpr => true,
         PredicateExpr => true,
         ReferenceExpr r => Resolve(r.Name, r.Span, module, implicitModule) is { } symbol && _nullable.Contains(symbol.Key),

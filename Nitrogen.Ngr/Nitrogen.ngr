@@ -55,7 +55,7 @@ syntax module Nitrogen
                           lowers Grammar.LanguagePresentationSetting(text Kind, text Name, text Value);
   syntax Module         = "syntax" "module" Name:QualifiedName "{" Members:Member* "}"  declares module Name scope
                           lowers Grammar.Module(text Name, sequence Grammar.Member Members);
-  syntax Member         = ContextDeclaration / NamedPattern / QuoteMatchHelper / QuoteHelper / GrammarFunction / Using / Symbols / SymbolProperty / Builtin / TokenRule / SyntaxRule / ExtensibleRule / Extend;
+  syntax Member         = BoundaryDeclaration / ContextDeclaration / NamedPattern / QuoteMatchHelper / QuoteHelper / GrammarFunction / Using / Symbols / SymbolProperty / Builtin / TokenRule / SyntaxRule / ExtensibleRule / Extend;
   syntax QuoteHelper = "syntax"? "function" Name:Identifier "(" Parameters:(QuoteParameter; ",")* ")" ":" Category:QualifiedName "=" Body:TemplateString ";"
                        lowers Grammar.QuoteHelper(text Name, sequence Grammar.QuoteParameter Parameters, text Category, text Body);
   syntax QuoteMatchHelper = "syntax"? "function" Name:Identifier "(" Parameters:(QuoteParameter; ",")* ")" ":" Category:QualifiedName "=" Body:QuoteMatchBody ";"
@@ -86,6 +86,8 @@ syntax module Nitrogen
                           lowers Grammar.Builtin(text SymbolKind, optional Core.Text Within, sequence Core.Text Names);
   syntax BuiltinName    = Value:QualifiedName  lowers text Core.Text Value;
   syntax InKind         = "in" Name:Identifier  lowers text Core.Text Name;
+  syntax BoundaryDeclaration = "boundary" Name:Identifier "=" Method:DottedName ";"
+                               lowers Grammar.BoundaryDeclaration(text Name, text Method);
   syntax ContextDeclaration = "context" Name:Identifier ";" declares contextFlag Name
                           lowers Grammar.ContextDeclaration(text Name);
   syntax ContextName = Name:QualifiedName references? contextFlag Name lowers text Core.Text Name;
@@ -191,7 +193,9 @@ syntax module Nitrogen
   syntax LexicalLocal = Kind:("fragment" / InlineSyntax) Name:Identifier "=" Body:Expression ";"
                          lowers Grammar.LexicalLocal(text Kind, text Name, Body);
   syntax InlineSyntax = "inline" "syntax";
-  syntax LexicalOperation = context(InLexicalBlock) (CaptureRun / MatchRun / LexicalText / LexicalSpaced / LexicalParse);
+  syntax LexicalOperation = context(InLexicalBlock) (BoundedGroup / CaptureRun / MatchRun / LexicalText / LexicalSpaced / LexicalParse);
+  syntax BoundedGroup = "bounded(" Boundary:Identifier ")" "{" Body:Expression "}"
+                        lowers Grammar.BoundedGroup(text Boundary, Body);
   syntax CaptureRun = "capture(" Width:Identifier "," Character:CharValue "," Minimum:IntValue ")"
                        lowers Grammar.CaptureRun(text Width, Character, Minimum);
   syntax MatchRun = "run(" Character:CharValue "," Mode:("exact" / "shorter" / "excess" / "prefix") "," Width:Identifier ")"

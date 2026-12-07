@@ -176,6 +176,7 @@ public static partial class GrammarExtraction
         ContextScopeExpr context => new[] { context.Inner },
         LexicalBlockExpr lexical => lexical.Declarations.Select(declaration => declaration.Body).Append(lexical.Body),
         LexicalBoundaryExpr boundary => new[] { boundary.Inner },
+        BoundedExpr bounded => new[] { bounded.Body },
         InlineLexicalExpr local => new[] { local.Body },
         LabeledExpr labeled => new[] { labeled.Inner },
         RepeatExpr repeat => new[] { repeat.Inner },

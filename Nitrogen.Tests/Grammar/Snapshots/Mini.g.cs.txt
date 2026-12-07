@@ -106,9 +106,16 @@ public sealed unsafe class MiniModule : SyntaxModule
         if (!s.Tracking) return ParsePair__(ref s);
         if (s.TryReuse(MiniKinds.Pair)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParsePair__(ref s);
-        s.EndRule(MiniKinds.Pair, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParsePair__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(MiniKinds.Pair, at, outer, parsed);
+        }
     }
 
     static bool ParsePair__(ref ParserState s)
@@ -168,9 +175,16 @@ public sealed unsafe class MiniModule : SyntaxModule
         if (!s.Tracking) return ParseAb__(ref s);
         if (s.TryReuse(MiniKinds.Ab)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseAb__(ref s);
-        s.EndRule(MiniKinds.Ab, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseAb__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(MiniKinds.Ab, at, outer, parsed);
+        }
     }
 
     static bool ParseAb__(ref ParserState s)
@@ -193,9 +207,16 @@ public sealed unsafe class MiniModule : SyntaxModule
         if (!s.Tracking) return ParseAc__(ref s);
         if (s.TryReuse(MiniKinds.Ac)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseAc__(ref s);
-        s.EndRule(MiniKinds.Ac, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseAc__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(MiniKinds.Ac, at, outer, parsed);
+        }
     }
 
     static bool ParseAc__(ref ParserState s)
@@ -232,9 +253,16 @@ public sealed unsafe class MiniModule : SyntaxModule
         if (!s.Tracking) return ParseIf__(ref s);
         if (s.TryReuse(MiniKinds.If)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseIf__(ref s);
-        s.EndRule(MiniKinds.If, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseIf__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(MiniKinds.If, at, outer, parsed);
+        }
     }
 
     static bool ParseIf__(ref ParserState s)
@@ -271,9 +299,16 @@ public sealed unsafe class MiniModule : SyntaxModule
         if (!s.Tracking) return ParseMaybe__(ref s);
         if (s.TryReuse(MiniKinds.Maybe)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseMaybe__(ref s);
-        s.EndRule(MiniKinds.Maybe, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseMaybe__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(MiniKinds.Maybe, at, outer, parsed);
+        }
     }
 
     static bool ParseMaybe__(ref ParserState s)

@@ -97,6 +97,7 @@ public static partial class GrammarFunctions
                 Body = Map(block.Body, replace),
             },
             LexicalBoundaryExpr boundary => boundary with { Inner = Map(boundary.Inner, replace) },
+            BoundedExpr bounded => bounded with { Body = Map(bounded.Body, replace) },
             LabeledExpr l => l with { Inner = Map(l.Inner, replace) },
             RepeatExpr r => r with { Inner = Map(r.Inner, replace) },
             SeparatedListExpr l => l with { Item = Map(l.Item, replace), Separator = Map(l.Separator, replace) },
