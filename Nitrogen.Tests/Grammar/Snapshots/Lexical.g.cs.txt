@@ -184,9 +184,16 @@ public sealed unsafe class LexicalModule : SyntaxModule
         if (!s.Tracking) return ParseDocument__(ref s);
         if (s.TryReuse(LexicalKinds.Document)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseDocument__(ref s);
-        s.EndRule(LexicalKinds.Document, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseDocument__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(LexicalKinds.Document, at, outer, parsed);
+        }
     }
 
     static bool ParseDocument__(ref ParserState s)
@@ -234,9 +241,16 @@ public sealed unsafe class LexicalModule : SyntaxModule
         if (!s.Tracking) return ParseBlock__(ref s);
         if (s.TryReuse(LexicalKinds.Block)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseBlock__(ref s);
-        s.EndRule(LexicalKinds.Block, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseBlock__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(LexicalKinds.Block, at, outer, parsed);
+        }
     }
 
     static bool ParseBlock__(ref ParserState s)
@@ -276,9 +290,16 @@ public sealed unsafe class LexicalModule : SyntaxModule
         if (!s.Tracking) return ParsePick__(ref s);
         if (s.TryReuse(LexicalKinds.Pick)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParsePick__(ref s);
-        s.EndRule(LexicalKinds.Pick, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParsePick__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(LexicalKinds.Pick, at, outer, parsed);
+        }
     }
 
     static bool ParsePick__(ref ParserState s)
@@ -322,9 +343,16 @@ public sealed unsafe class LexicalModule : SyntaxModule
         if (!s.Tracking) return ParseTagged__(ref s);
         if (s.TryReuse(LexicalKinds.Tagged)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseTagged__(ref s);
-        s.EndRule(LexicalKinds.Tagged, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseTagged__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(LexicalKinds.Tagged, at, outer, parsed);
+        }
     }
 
     static bool ParseTagged__(ref ParserState s)

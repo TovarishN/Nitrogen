@@ -7,7 +7,21 @@ internal sealed record InlineLexicalExpr(string KindName, Expr Body, GrammarSpan
 internal static class LexicalRules
 {
     internal static IReadOnlyList<Expr> Elements(Expr body) =>
-        body is SequenceExpr sequence ? sequence.Items.ToArray() : new[] { body };
+        body is SequenceExpr sequence ? sequence.Items : new[] { body };
+
+    internal static IReadOnlyList<Expr> ShapeElements(Expr body)
+    {
+        var elements = Elements(body);
+        if (!elements.Any(element => element is BoundedExpr)) return elements;
+
+        var fields = new List<Expr>();
+        foreach (var element in elements)
+        {
+            if (element is BoundedExpr bounded) fields.AddRange(Elements(bounded.Body));
+            else fields.Add(element);
+        }
+        return fields;
+    }
 
     internal static List<ModuleDecl> Prepare(List<ModuleDecl> modules, ICollection<GrammarDiagnostic> diagnostics)
     {
@@ -115,7 +129,7 @@ internal static class LexicalRules
             foreach (var declaration in _locals.Values)
                 BindLocal(declaration);
 
-            var checkedElements = head.Concat(elements.Skip(next).Select(BindExpr)).ToArray();
+            var checkedElements = head.Concat(elements.Skip(next).Select(BindDirect)).ToArray();
             var body = block.Body is SequenceExpr sequence ? sequence with { Items = checkedElements } : checkedElements[0];
             return block with
             {
@@ -134,16 +148,44 @@ internal static class LexicalRules
                 Report($"cyclic lexical declaration '{name}'", declaration.Name.Span);
                 return new AnyCharExpr(declaration.Name.Span);
             }
-            bound = BindExpr(declaration.Body);
+            if (declaration.IsSyntax && declaration.Body is SequenceExpr sequence)
+                bound = sequence with { Items = sequence.Items.Select(BindDirect).ToArray() };
+            else
+                bound = declaration.IsSyntax ? BindDirect(declaration.Body) : BindExpr(declaration.Body);
             _active.Remove(name);
             _boundLocals.Add(name, bound);
             return bound;
+        }
+
+        Expr BindDirect(Expr expr)
+        {
+            if (expr is not BoundedExpr group) return BindExpr(expr);
+            if (!_module.Boundaries.Any(boundary => boundary.Name.Name == group.Boundary.Name))
+                Report($"unknown boundary '{group.Boundary.Name}'", group.Boundary.Span);
+
+            var elements = Elements(group.Body);
+            if (elements.Count == 0)
+                Report("a bounded group must begin with a required parse call", group.Span);
+            for (int i = 0; i < elements.Count; i++)
+            {
+                var field = Bare(elements[i]);
+                if (i > 0 && field is RepeatExpr { Kind: RepeatKind.Optional } optional)
+                    field = Bare(optional.Inner);
+                if (field is not LexicalBoundaryExpr { Kind: LexicalBoundary.Parse })
+                    Report(i == 0 ? "a bounded group must begin with a required parse call"
+                        : "a bounded group contains only required or optional parse calls", elements[i].Span);
+            }
+
+            return group with { Body = BindExpr(group.Body) };
         }
 
         Expr BindExpr(Expr expr)
         {
             switch (expr)
             {
+                case BoundedExpr group:
+                    Report("bounded groups must be direct, unlabelled elements of the match or inline syntax body", group.Span);
+                    return group;
                 case CaptureRunExpr capture:
                     Report("captures must be initial elements of the match sequence", capture.Span);
                     return capture;

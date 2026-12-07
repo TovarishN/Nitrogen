@@ -231,9 +231,16 @@ public sealed unsafe class LoweredModule : SyntaxModule
         if (!s.Tracking) return ParseFile__(ref s);
         if (s.TryReuse(LoweredKinds.File)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseFile__(ref s);
-        s.EndRule(LoweredKinds.File, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseFile__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(LoweredKinds.File, at, outer, parsed);
+        }
     }
 
     static bool ParseFile__(ref ParserState s)
@@ -259,9 +266,16 @@ public sealed unsafe class LoweredModule : SyntaxModule
         if (!s.Tracking) return ParseInput__(ref s);
         if (s.TryReuse(LoweredKinds.Input)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseInput__(ref s);
-        s.EndRule(LoweredKinds.Input, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseInput__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(LoweredKinds.Input, at, outer, parsed);
+        }
     }
 
     static bool ParseInput__(ref ParserState s)
@@ -368,9 +382,16 @@ public sealed unsafe class LoweredModule : SyntaxModule
         if (!s.Tracking) return ParseFixed__(ref s);
         if (s.TryReuse(LoweredKinds.Fixed)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseFixed__(ref s);
-        s.EndRule(LoweredKinds.Fixed, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseFixed__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(LoweredKinds.Fixed, at, outer, parsed);
+        }
     }
 
     static bool ParseFixed__(ref ParserState s)
@@ -425,9 +446,16 @@ public sealed unsafe class LoweredModule : SyntaxModule
         if (!s.Tracking) return ParsePlain__(ref s);
         if (s.TryReuse(LoweredKinds.Plain)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParsePlain__(ref s);
-        s.EndRule(LoweredKinds.Plain, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParsePlain__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(LoweredKinds.Plain, at, outer, parsed);
+        }
     }
 
     static bool ParsePlain__(ref ParserState s)
@@ -482,9 +510,16 @@ public sealed unsafe class LoweredModule : SyntaxModule
         if (!s.Tracking) return ParseStatement__(ref s);
         if (s.TryReuse(LoweredKinds.Statement)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseStatement__(ref s);
-        s.EndRule(LoweredKinds.Statement, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseStatement__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(LoweredKinds.Statement, at, outer, parsed);
+        }
     }
 
     static bool ParseStatement__(ref ParserState s)
@@ -527,9 +562,16 @@ public sealed unsafe class LoweredModule : SyntaxModule
         if (!s.Tracking) return ParseAdd__(ref s);
         if (s.TryReuse(LoweredKinds.Add)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseAdd__(ref s);
-        s.EndRule(LoweredKinds.Add, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseAdd__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(LoweredKinds.Add, at, outer, parsed);
+        }
     }
 
     static bool ParseAdd__(ref ParserState s)
@@ -672,9 +714,16 @@ public sealed unsafe class LoweredModule : SyntaxModule
         if (!s.Tracking) return ParseTurn__(ref s);
         if (s.TryReuse(LoweredKinds.Turn)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseTurn__(ref s);
-        s.EndRule(LoweredKinds.Turn, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseTurn__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(LoweredKinds.Turn, at, outer, parsed);
+        }
     }
 
     static bool ParseTurn__(ref ParserState s)
@@ -752,9 +801,16 @@ public sealed unsafe class LoweredModule : SyntaxModule
         if (!s.Tracking) return ParseWrap__(ref s);
         if (s.TryReuse(LoweredKinds.Wrap)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseWrap__(ref s);
-        s.EndRule(LoweredKinds.Wrap, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseWrap__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(LoweredKinds.Wrap, at, outer, parsed);
+        }
     }
 
     static bool ParseWrap__(ref ParserState s)
@@ -832,9 +888,16 @@ public sealed unsafe class LoweredModule : SyntaxModule
         if (!s.Tracking) return ParseNum__(ref s);
         if (s.TryReuse(LoweredKinds.Num)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseNum__(ref s);
-        s.EndRule(LoweredKinds.Num, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseNum__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(LoweredKinds.Num, at, outer, parsed);
+        }
     }
 
     static bool ParseNum__(ref ParserState s)
@@ -853,9 +916,16 @@ public sealed unsafe class LoweredModule : SyntaxModule
         if (!s.Tracking) return ParseRef__(ref s);
         if (s.TryReuse(LoweredKinds.Ref)) return true;
         int at = s.Position, outer = s.BeginExamined();
-        bool parsed = ParseRef__(ref s);
-        s.EndRule(LoweredKinds.Ref, at, outer, parsed);
-        return parsed;
+        bool parsed = false;
+        try
+        {
+            parsed = ParseRef__(ref s);
+            return parsed;
+        }
+        finally
+        {
+            s.EndRule(LoweredKinds.Ref, at, outer, parsed);
+        }
     }
 
     static bool ParseRef__(ref ParserState s)

@@ -89,6 +89,7 @@ internal static class NgrProjector
         var helpers = new List<QuoteHelperDecl>();
         var functions = new List<GrammarFunctionDecl>();
         var contexts = new List<NameDecl>();
+        var boundaries = new List<BoundaryDecl>();
         var patterns = new List<NamedPatternDecl>();
         foreach (var item in Items(module.Arguments[1]))
         {
@@ -125,6 +126,9 @@ internal static class NgrProjector
                     { Match = new(Name(body.Arguments[0]), arms, Span(body)) });
                     break;
                 }
+                case "BoundaryDeclaration":
+                    boundaries.Add(new(Name(a[0]), Name(a[1]), Span(member)));
+                    break;
                 case "ContextDeclaration":
                     contexts.Add(Name(a[0]));
                     break;
@@ -172,7 +176,7 @@ internal static class NgrProjector
             }
         }
         return new ModuleDecl(Text(module.Arguments[0]), usings.ToArray(), rules.ToArray(), extends.ToArray(), Span(module),
-            symbols.ToArray(), builtins.ToArray(), symbolProperties.ToArray(), helpers.ToArray(), functions.ToArray(), patterns.ToArray()) { Contexts = contexts.ToArray() };
+            symbols.ToArray(), builtins.ToArray(), symbolProperties.ToArray(), helpers.ToArray(), functions.ToArray(), patterns.ToArray()) { Contexts = contexts.ToArray(), Boundaries = boundaries.ToArray() };
     }
 
     static EquatableArray<Alternative> Alternatives(HirNode list)
@@ -569,6 +573,8 @@ internal static class NgrProjector
                 if (Kind(tail) != "SeparatorTail") return inner; // a plain group keeps the inner span
                 return new SeparatedListExpr(inner, Expression(tail.Arguments[0]), Text(tail.Arguments[1]) == "+", Span(primary));
             }
+            case "BoundedGroup":
+                return new BoundedExpr(Name(primary.Arguments[0]), Expression(primary.Arguments[1]), Span(primary));
             case "LexicalBlock":
             {
                 var body = Expect(primary.Arguments[0], "LexicalBlockBody");

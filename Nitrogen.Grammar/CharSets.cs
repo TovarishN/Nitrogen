@@ -107,6 +107,8 @@ internal sealed class FirstSets
                 return Of(block.Body, module, implicitModule, visiting);
             case InlineLexicalExpr local:
                 return Of(local.Body, module, implicitModule, visiting);
+            case BoundedExpr bounded:
+                return Of(bounded.Body, module, implicitModule, visiting);
             case LexicalBoundaryExpr boundary:
                 return Of(boundary.Inner, module, implicitModule, visiting);
             case ContextTestExpr:

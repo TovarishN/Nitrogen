@@ -109,8 +109,8 @@ public sealed class GrammarWorkspace
         using var image = new MemoryStream();
         var emitted = compilation.Emit(image);
         diagnostics.AddRange(emitted.Diagnostics.Where(d => d.Severity == CodeAnalysis.DiagnosticSeverity.Error).Select(FromCSharp));
-        if (!emitted.Success) return new WorkspaceSnapshot(version, diagnostics);
         diagnostics.AddRange(QuoteHelperValidation.Validate(inputs));
+        if (!emitted.Success) return new WorkspaceSnapshot(version, diagnostics);
         if (diagnostics.Any(diagnostic => diagnostic.IsError)) return new WorkspaceSnapshot(version, diagnostics);
 
         if (!load) return new WorkspaceSnapshot(version, diagnostics);

@@ -73,6 +73,8 @@ public static class GrammarSemantics
         Op("Module", Types.Module, Text, Seq(Types.Member)),
         Op("Using", Types.Member, Text),
         Op("ContextDeclaration", Types.Member, Text),
+        Op("BoundaryDeclaration", Types.Member, Text, Text),
+        Op("BoundedGroup", Types.Expression, Text, Types.Expression),
         Op("ContextTest", Types.Expression, Text),
         Op("ContextScope", Types.Expression, Text, Text, Types.Expression),
         Op("LexicalBlock", Types.Expression, Types.LexicalBlockBody),
