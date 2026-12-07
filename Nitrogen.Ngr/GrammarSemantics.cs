@@ -35,6 +35,8 @@ public static class GrammarSemantics
         public static readonly SemanticType Semantics = Named("Semantics");
         public static readonly SemanticType SemanticItem = Named("SemanticItem");
         public static readonly SemanticType Expression = Named("Expression");
+        public static readonly SemanticType LexicalLocal = Named("LexicalLocal");
+        public static readonly SemanticType LexicalBlockBody = Named("LexicalBlockBody");
         public static readonly SemanticType Tail = Named("Tail");
         public static readonly SemanticType ClassItem = Named("ClassItem");
         public static readonly SemanticType Value = Named("Value");
@@ -45,7 +47,7 @@ public static class GrammarSemantics
         internal static readonly SemanticType[] All =
         [
             File, LanguageDeclaration, LanguageSetting, Module, QuoteParameter, QuoteMatchBody, QuoteMatchArm, QuoteCaptures, NamedPatternAlternative, MatchContext, Member, Except, End, Alternative, Precedence, Clause, Kinds, LowersForm, TypeSpec,
-            OperationSpec, LoweringArgument, Semantics, SemanticItem, Expression, Tail, ClassItem, Value, ChainTail, Let, Block,
+            OperationSpec, LoweringArgument, Semantics, SemanticItem, Expression, LexicalLocal, LexicalBlockBody, Tail, ClassItem, Value, ChainTail, Let, Block,
         ];
 
         static SemanticType Named(string name) => SemanticType.Named("Grammar", name);
@@ -73,6 +75,14 @@ public static class GrammarSemantics
         Op("ContextDeclaration", Types.Member, Text),
         Op("ContextTest", Types.Expression, Text),
         Op("ContextScope", Types.Expression, Text, Text, Types.Expression),
+        Op("LexicalBlock", Types.Expression, Types.LexicalBlockBody),
+        Op("LexicalBlockBody", Types.LexicalBlockBody, Seq(Types.LexicalLocal), Types.Expression),
+        Op("LexicalLocal", Types.LexicalLocal, Text, Text, Types.Expression),
+        Op("CaptureRun", Types.Expression, Text, Types.Value, Types.Value),
+        Op("MatchRun", Types.Expression, Types.Value, Text, Text),
+        Op("LexicalText", Types.Expression, Types.Expression),
+        Op("LexicalSpaced", Types.Expression, Types.Expression),
+        Op("LexicalParse", Types.Expression, Text),
         Op("QuoteHelper", Types.Member, Text, Seq(Types.QuoteParameter), Text, Text),
         Op("QuoteMatchHelper", Types.Member, Text, Seq(Types.QuoteParameter), Text, Types.QuoteMatchBody),
         Op("QuoteMatchBody", Types.QuoteMatchBody, Text, Seq(Types.QuoteMatchArm), Text),

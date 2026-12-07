@@ -17,7 +17,8 @@
     <ProjectReference Include="../Nitrogen.Workspace/Nitrogen.Workspace.csproj" PrivateAssets="all" />
     <None Include="build/Nitrogen.Build.props;build/Nitrogen.Build.targets" Pack="true" PackagePath="build" />
   </ItemGroup>
-  <Target Name="SetNitrogenNuspecProperties" BeforeTargets="GenerateNuspec">
+  <!-- NuGet can read the custom nuspec to determine pack outputs before generating it. -->
+  <Target Name="SetNitrogenNuspecProperties" BeforeTargets="_GetOutputItemsFromPack;GenerateNuspec">
     <PropertyGroup><NuspecProperties>version=$(PackageVersion);configuration=$(Configuration)</NuspecProperties></PropertyGroup>
   </Target>
   <Target Name="BundleNitrogenChecker">

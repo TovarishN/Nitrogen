@@ -383,13 +383,39 @@ public unsafe ref partial struct ParserState
     /// <summary>Records that <paramref name="name"/> was expected at the current position.</summary>
     public readonly void Expect(string name) => Arena.Expect(Position, name, isLiteral: false);
 
+    /// <summary>Measures the maximal run at the current position, including lookahead at its end.</summary>
+    public int MeasureRun(char character)
+    {
+        int at = Position;
+        while (at < _text.Length && _text[at] == character) at++;
+        MarkRead(at);
+        return at - Position;
+    }
+
+    /// <summary>Runs a lexical owner without allowing nested syntax to insert or delete tokens.</summary>
+    public unsafe bool ParseStrict(delegate*<ref ParserState, bool> parse)
+    {
+        if (!Recovering) return parse(ref this);
+        InStrictRecovery = true;
+        try
+        {
+            return parse(ref this);
+        }
+        finally
+        {
+            InStrictRecovery = false;
+        }
+    }
+
+    internal bool InStrictRecovery { get; private set; }
+
     // ---- the recovery pass (issue 235) ----
 
     /// <summary>What <see cref="Recover"/> returns when every remaining element is missing.</summary>
     public const int ResumeAtEnd = int.MaxValue;
 
     /// <summary>The recovery pass: a committed element's failure repairs instead of failing.</summary>
-    public readonly bool Recovering => Arena.Recovering;
+    public readonly bool Recovering => Arena.Recovering && !InStrictRecovery;
 
     /// <summary>
     /// The extension point being parsed and its call's recovery bits (Plan 2b): 1 = the point failing

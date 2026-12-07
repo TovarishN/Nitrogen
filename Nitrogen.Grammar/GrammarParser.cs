@@ -458,8 +458,96 @@ public static class GrammarParser
             return Advance();
         }
 
+        bool _insideLexicalBlock;
+
+        Expr ParseLexicalBlock()
+        {
+            int start = Advance().Start;
+            Expect(TokenKind.LBrace, "'{'");
+            bool previous = _insideLexicalBlock;
+            _insideLexicalBlock = true;
+            try
+            {
+                var declarations = new List<LexicalDeclaration>();
+                while (AtKeyword("fragment") || AtKeyword("inline"))
+                {
+                    var opening = Advance();
+                    bool isSyntax = opening.Value == "inline";
+                    if (isSyntax) ExpectKeyword("syntax");
+                    var name = Name(Expect(TokenKind.Identifier, "a local declaration name"));
+                    Expect(TokenKind.Equals, "'='");
+                    var value = ParseExpr();
+                    var end = Expect(TokenKind.Semicolon, "';'");
+                    declarations.Add(new LexicalDeclaration(name, isSyntax, value, GrammarSpan.FromBounds(opening.Start, end.End)));
+                }
+                ExpectKeyword("match");
+                var body = ParseExpr();
+                Expect(TokenKind.Semicolon, "';'");
+                var close = Expect(TokenKind.RBrace, "'}'");
+                return new LexicalBlockExpr(declarations.ToArray(), body, GrammarSpan.FromBounds(start, close.End));
+            }
+            finally
+            {
+                _insideLexicalBlock = previous;
+            }
+        }
+
+        Expr ParseLexicalOperation()
+        {
+            var operation = Advance();
+            Expect(TokenKind.LParen, "'('");
+            GrammarSpan End() => GrammarSpan.FromBounds(operation.Start, Expect(TokenKind.RParen, "')'").End);
+            NameDecl Width() => Name(Expect(TokenKind.Identifier, "a width name"));
+            char Character() => Expect(TokenKind.Char, "a character").Value[0];
+            switch (operation.Value)
+            {
+                case "capture":
+                {
+                    var width = Width();
+                    Expect(TokenKind.Comma, "','");
+                    char character = Character();
+                    Expect(TokenKind.Comma, "','");
+                    var minimum = Expect(TokenKind.Integer, "a minimum run width");
+                    if (!long.TryParse(minimum.Value, NumberStyles.None, CultureInfo.InvariantCulture, out long value))
+                        throw new GrammarSyntaxException("the integer is too large", minimum.Span);
+                    return new CaptureRunExpr(width, character, value, End());
+                }
+                case "run":
+                {
+                    char character = Character();
+                    Expect(TokenKind.Comma, "','");
+                    var mode = Expect(TokenKind.Identifier, "a run matching mode");
+                    var match = mode.Value switch
+                    {
+                        "exact" => RunMode.Exact,
+                        "shorter" => RunMode.Shorter,
+                        "excess" => RunMode.Excess,
+                        "prefix" => RunMode.Prefix,
+                        _ => throw new GrammarSyntaxException("expected exact, shorter, excess, or prefix", mode.Span),
+                    };
+                    Expect(TokenKind.Comma, "','");
+                    var width = Width();
+                    return new MatchRunExpr(character, match, width, End());
+                }
+                case "parse":
+                {
+                    var name = AdvanceName("a syntax rule name");
+                    return new LexicalBoundaryExpr(LexicalBoundary.Parse, new ReferenceExpr(name.Value, name.Span), End());
+                }
+                default:
+                {
+                    var inner = ParseExpr();
+                    return new LexicalBoundaryExpr(operation.Value == "text" ? LexicalBoundary.Text : LexicalBoundary.Spaced, inner, End());
+                }
+            }
+        }
+
         Expr ParsePrimary()
         {
+            if (AtKeyword("lexical") && Next.Kind == TokenKind.LBrace && Attempt(ParseLexicalBlock) is { } block)
+                return block;
+            if (_insideLexicalBlock && AtCall() && Current.Value is "capture" or "run" or "text" or "spaced" or "parse")
+                return ParseLexicalOperation();
             if (AtKeyword("context") && Next.Kind == TokenKind.LParen)
             {
                 int start=Advance().Start;Advance();var name=Name(AdvanceName("a context name"));var end=Expect(TokenKind.RParen,"')'");

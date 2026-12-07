@@ -1,0 +1,44 @@
+syntax module CountedRunBlocks
+{
+    token Number = ['0'..'9']+;
+    token Letter = ['a'..'z'];
+    token BodyChar = [^ '"' '{' '}'];
+
+    syntax Document = Value:Expr "!"?;
+    syntax Record = "record" Value:Expr ";" "next" Tail:Number;
+    syntax Pair = Left:Plain "+" Right:Plain;
+
+    syntax Plain = lexical {
+        match Open:capture(q, '"', 3)
+            Body:text((run('"', shorter, q) / [^ '"'])+)
+            Close:run('"', exact, q);
+    };
+
+    syntax LabeledFragment = lexical {
+        fragment Word = Inner:"go";
+        match Outer:Word;
+    };
+
+    syntax PredicateSlots = lexical {
+        match Before:"a" Maybe:(&"b")? Choice:("x" / &"b") After:"b";
+    };
+
+    syntax Letters = lexical {
+        match Letters:(Letter; ",")+;
+    };
+
+    extensible syntax Expr
+    {
+        | NumberValue = Number
+        | Fallback = "$\"\"\"!"
+        | Raw = lexical {
+            fragment Piece = BodyChar / run('"', shorter, q) / run('{', shorter, b)
+                / run('}', shorter, b) / run('{', excess, b);
+            inline syntax Hole = Open:run('{', exact, b) Value:parse(Expr) Close:spaced(run('}', prefix, b));
+
+            match Dollars:capture(b, '$', 1) Open:capture(q, '"', 3)
+                Parts:(Hole / text(Piece+))+ Close:run('"', exact, q);
+        }
+        | Add = Left:Expr "+" Right:Expr precedence 10 left
+    }
+}

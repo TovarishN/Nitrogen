@@ -2,6 +2,8 @@
 // SelfHostingTests require it to map every .ngr file to the bootstrap parser's GrammarModel.
 syntax module Nitrogen
 {
+  context InLexicalBlock;
+
   token IdStart    = ['a'..'z' 'A'..'Z' '_'];
   token IdPart     = ['a'..'z' 'A'..'Z' '0'..'9' '_'];
   token Identifier = IdStart IdPart*;
@@ -181,7 +183,22 @@ syntax module Nitrogen
   syntax PredicateOp    = "!" / "&"  lowers text Core.Text this;
   syntax Postfix        = Body:Primary Operators:RepeatOp*  lowers Grammar.Postfix(Body, sequence Core.Text Operators);
   syntax RepeatOp       = "?" / "*" / "+"  lowers text Core.Text this;
-  syntax Primary        = ContextScope / ContextTest / Conditional / Comprehension / Call / EmptyGroup / StringLiteral / CharClass / Any / Parenthesized / Reference;
+  syntax Primary        = LexicalBlock / LexicalOperation / ContextScope / ContextTest / Conditional / Comprehension / Call / EmptyGroup / StringLiteral / CharClass / Any / Parenthesized / Reference;
+  syntax LexicalBlock = "lexical" "{" Body:with(InLexicalBlock = true) LexicalBlockBody "}"
+                         lowers Grammar.LexicalBlock(Body);
+  syntax LexicalBlockBody = Declarations:LexicalLocal* "match" Body:Expression ";"
+                             lowers Grammar.LexicalBlockBody(sequence Grammar.LexicalLocal Declarations, Body);
+  syntax LexicalLocal = Kind:("fragment" / InlineSyntax) Name:Identifier "=" Body:Expression ";"
+                         lowers Grammar.LexicalLocal(text Kind, text Name, Body);
+  syntax InlineSyntax = "inline" "syntax";
+  syntax LexicalOperation = context(InLexicalBlock) (CaptureRun / MatchRun / LexicalText / LexicalSpaced / LexicalParse);
+  syntax CaptureRun = "capture(" Width:Identifier "," Character:CharValue "," Minimum:IntValue ")"
+                       lowers Grammar.CaptureRun(text Width, Character, Minimum);
+  syntax MatchRun = "run(" Character:CharValue "," Mode:("exact" / "shorter" / "excess" / "prefix") "," Width:Identifier ")"
+                     lowers Grammar.MatchRun(Character, text Mode, text Width);
+  syntax LexicalText = "text(" Body:Expression ")" lowers Grammar.LexicalText(Body);
+  syntax LexicalSpaced = "spaced(" Body:Expression ")" lowers Grammar.LexicalSpaced(Body);
+  syntax LexicalParse = "parse(" Rule:QualifiedName ")" lowers Grammar.LexicalParse(text Rule);
   syntax ContextTest = "context" "(" Name:ContextName ")" lowers Grammar.ContextTest(Name);
   syntax ContextScope = "with" "(" Name:ContextName "=" Value:("true" / "false") ")" Body:Unary
                           lowers Grammar.ContextScope(Name, text Value, Body);
@@ -191,7 +208,7 @@ syntax module Nitrogen
   syntax RangeTo        = ".." Bound:Value  lowers Grammar.RangeTo(Bound);
   syntax Block          = "{" Lets:LetBinding* Where:WhereClause? Body:Expression "}"  lowers Grammar.Block(sequence Grammar.Let Lets, optional Grammar.Value Where, Body);
   syntax WhereClause    = "where" Condition:Value ":"  lowers Grammar.Where(Condition);
-  syntax Call           = !("context" / "with") Head:CallHead Arguments:(Value; ",")* ")"  lowers Grammar.Call(text Head, sequence Grammar.Value Arguments);
+  syntax Call           = !("context" / "with") !(context(InLexicalBlock) ("capture(" / "run(" / "text(" / "spaced(" / "parse(")) Head:CallHead Arguments:(Value; ",")* ")"  lowers Grammar.Call(text Head, sequence Grammar.Value Arguments);
   syntax EmptyGroup     = "(" ")"  lowers Grammar.Empty();
   syntax StringLiteral  = Value:String  lowers Grammar.Literal(text Value);
   syntax Any            = "."  lowers Grammar.Any();
