@@ -84,6 +84,7 @@ public static class GrammarCodes
     public const string DuplicateContext = "NGR0168";
     public const string ContextInToken = "NGR0169";
     public const string NullableContextRepeat = "NGR0170";
+    public const string LexicalBlock = "NGR0171";
     public const string GeneratedNameCollision = "NGR0201";
     public const string KindNameCollision = "NGR0202";
     public const string ReservedName = "NGR0203";

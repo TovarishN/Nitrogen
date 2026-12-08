@@ -71,9 +71,13 @@ public static class GrammarCompiler
 
         var expanded = GrammarFunctions.Expand(modules);
         foreach (var diagnostic in expanded.Diagnostics) diagnostics.Add(new CompiledDiagnostic(PathOf(diagnostic), diagnostic));
-        modules = expanded.Modules.ToList();
+        var lexicalDiagnostics = new List<GrammarDiagnostic>();
+        modules = LexicalRules.Prepare(expanded.Modules.ToList(), lexicalDiagnostics);
+        foreach (var diagnostic in lexicalDiagnostics)
+            diagnostics.Add(new CompiledDiagnostic(PathOf(diagnostic), diagnostic));
+        if (HasErrors(diagnostics)) return null;
 
-        foreach (var diagnostic in GrammarValidator.Validate(modules))
+        foreach (var diagnostic in GrammarValidator.ValidatePrepared(modules))
             diagnostics.Add(new CompiledDiagnostic(PathOf(diagnostic), diagnostic));
         if (HasErrors(diagnostics)) return null;
 

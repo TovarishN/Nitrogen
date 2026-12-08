@@ -105,6 +105,12 @@ internal static class LiteralRoles
                         nullable |= Walk(alternative, first && !(words && whole), inArgument, words);
                     return nullable;
                 }
+                case LexicalBlockExpr block:
+                    return Walk(block.Body, first, inArgument, wordChoice);
+                case BoundedExpr bounded:
+                    return Walk(bounded.Body, first, inArgument, wordChoice);
+                case LexicalBoundaryExpr { Kind: LexicalBoundary.Parse } parse:
+                    return Walk(parse.Inner, first, inArgument, wordChoice);
                 case ContextTestExpr:
                     return true;
                 case ContextScopeExpr context:

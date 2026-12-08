@@ -30,8 +30,11 @@ public static unsafe class ExtensibleRules
         // be reused at another that may not repair.
         int ruleKey = (decl.GlobalId << 10) | ((callFlags & arena.CallFlagMask) << 8) | minPrecedence;
         int start = s.Position;
+        // A lexical owner matches strictly even during recovery. Its calls cannot
+        // share entries with calls that are permitted to repair.
+        bool useMemo = !s.InStrictRecovery;
 
-        if (s.Memo.TryGet(ruleKey, start, out int memoNode, out int memoEnd, out int memoExamined, s.GrammarContext))
+        if (useMemo && s.Memo.TryGet(ruleKey, start, out int memoNode, out int memoEnd, out int memoExamined, s.GrammarContext))
         {
             arena.MemoHits++;
             // The result depends on what its computation read; a tracked caller must count that too.
@@ -41,8 +44,8 @@ public static unsafe class ExtensibleRules
             s.Position = memoEnd;
             return true;
         }
-        arena.MemoMisses++;
-        if (s.Reuse is not null && s.TryReuse(ReuseRecord.ExtensibleTag | (uint)ruleKey, out int reusedExamined))
+        if (useMemo) arena.MemoMisses++;
+        if (useMemo && s.Reuse is not null && s.TryReuse(ReuseRecord.ExtensibleTag | (uint)ruleKey, out int reusedExamined))
         {
             s.Memo.Set(ruleKey, start, arena.ChildStack[arena.ChildStackCount - 1], s.Position, reusedExamined, s.GrammarContext);
             arena.MemoWrites++;
@@ -52,20 +55,27 @@ public static unsafe class ExtensibleRules
 
         var callerPoint = s.CallPoint;
         int callerFlags = s.CallFlags;
+        bool triedCandidate = true;
+        bool parsed;
+        int examined;
         s.CallPoint = point;
         s.CallFlags = callFlags;
-        // A template's hole is a whole prefix result: operators may extend past it, never into it.
-        bool triedCandidate = true;
-        bool parsed = (s.InTemplate && s.TryHole(point.Decl.QualifiedName)) || ParsePrefix(ref s, point, out triedCandidate);
-        if (parsed) ParsePostfix(ref s, point, minPrecedence);
-        s.CallPoint = callerPoint;
-        s.CallFlags = callerFlags;
-
-        int examined = arena.Tracking ? s.EndExamined(outer) : 0;
+        try
+        {
+            // A template's hole is a whole prefix result: operators may extend past it, never into it.
+            parsed = (s.InTemplate && s.TryHole(point.Decl.QualifiedName)) || ParsePrefix(ref s, point, out triedCandidate);
+            if (parsed) ParsePostfix(ref s, point, minPrecedence);
+        }
+        finally
+        {
+            s.CallPoint = callerPoint;
+            s.CallFlags = callerFlags;
+            examined = arena.Tracking ? s.EndExamined(outer) : 0;
+        }
         if (!parsed)
         {
             // A failure that ran no candidate is as cheap to rediscover as to look up.
-            if (triedCandidate)
+            if (useMemo && triedCandidate)
             {
                 s.Memo.Set(ruleKey, start, -1, -1, examined, s.GrammarContext);
                 arena.MemoWrites++;
@@ -73,9 +83,12 @@ public static unsafe class ExtensibleRules
             return false;
         }
         int node = arena.ChildStack[arena.ChildStackCount - 1];
-        s.Memo.Set(ruleKey, start, node, s.Position, examined, s.GrammarContext);
-        arena.MemoWrites++;
-        if (arena.Tracking)
+        if (useMemo)
+        {
+            s.Memo.Set(ruleKey, start, node, s.Position, examined, s.GrammarContext);
+            arena.MemoWrites++;
+        }
+        if (arena.Tracking && !s.InBoundedSyntax)
             arena.AddRecord(new ReuseRecord(ReuseRecord.ExtensibleTag | (uint)ruleKey, start, s.Position, examined, node, s.GrammarContext));
         return true;
     }

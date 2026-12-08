@@ -163,6 +163,13 @@ public sealed class ParseResult : IDisposable
         return new ParseResult(tree, false, StatsOf(arena, tree), diagnostics, count, failure, texts, textCount);
     }
 
+    internal static ParseResult UnsupportedBoundedQuotation(SyntaxTree tree, BuildArena arena, int position)
+    {
+        var diagnostics = ArrayPool<Diagnostic>.Shared.Rent(1);
+        diagnostics[0] = new(DiagnosticCode.BoundedQuotation, DiagnosticSeverity.Error, new TextSpan(position, 0));
+        return new ParseResult(tree, false, StatsOf(arena, tree), diagnostics, 1, FirstFailure.None, null, 0);
+    }
+
     public string FormatMessage(in Diagnostic diagnostic) => diagnostic.Code switch
     {
         DiagnosticCode.Expected => "expected " + JoinOr(ExpectedDescriptions()),
@@ -171,6 +178,7 @@ public sealed class ParseResult : IDisposable
         DiagnosticCode.Missing => "expected " + RepairText(diagnostic.Arg0),
         DiagnosticCode.Skipped => "unexpected input; expected " + RepairText(diagnostic.Arg0),
         DiagnosticCode.ExpectedEndOfInput => "unexpected input; expected end of input",
+        DiagnosticCode.BoundedQuotation => "A quotation cannot enter a bounded syntax group.",
         _ => diagnostic.Code.ToString(),
     };
 

@@ -22,7 +22,7 @@ internal sealed class ViewWriter
             if (rule is ExtensibleRule extensible) WriteUnion(b, extensible.Name + "Node");
         foreach (var kind in _info.Kinds)
         {
-            if (kind.Rule is SyntaxRule syntax) WriteNode(b, kind, SyntaxCodeWriter.Elements(syntax.Body), null);
+            if (kind.Rule is SyntaxRule syntax) WriteNode(b, kind, SyntaxCodeWriter.Elements(syntax.Body), kind.ImplicitModule);
             else if (kind.Alternative is { IsTransparent: false } alternative) WriteNode(b, kind, SyntaxCodeWriter.Elements(alternative.Body), kind.ImplicitModule);
         }
         WriteVisitor(b);
@@ -115,6 +115,12 @@ internal sealed class ViewWriter
     {
         switch (expr)
         {
+            case InlineLexicalExpr local:
+                return local.KindName + "Node";
+            case CaptureRunExpr or MatchRunExpr or LexicalBoundaryExpr { Kind: LexicalBoundary.Text }:
+                return "Token";
+            case LexicalBoundaryExpr boundary:
+                return TypeOf(boundary.Inner, implicitModule);
             case ContextScopeExpr context:
                 return TypeOf(context.Inner,implicitModule);
             case LabeledExpr labeled:

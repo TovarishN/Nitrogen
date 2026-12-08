@@ -10,7 +10,7 @@ internal static class ModuleWriter
         var module = info.Module;
         var helpers = new StringBuilder();
         var tokens = new TokenCodeWriter(model, info, helpers);
-        var syntax = new SyntaxCodeWriter(model, info, tokens, helpers);
+        var syntax = new SyntaxCodeWriter(model, info, tokens, helpers, quotationSyntaxOnly);
         var firstSets = new FirstSets(model);
         var rules = model.Analysis.PrimaryRules(module).ToList();
         var points = rules.OfType<ExtensibleRule>().ToList();
@@ -52,6 +52,13 @@ internal static class ModuleWriter
         }
         else if(hasContexts) b.Append("    System.Collections.Generic.IReadOnlyList<GrammarContextDecl> IGrammarContextModule.ContextReferences => Array.Empty<GrammarContextDecl>();\n\n");
         foreach (var point in points) b.Append($"    public readonly ExtensionPointDecl {CSharpText.Identifier(point.Name)};\n\n");
+        if (!quotationSyntaxOnly)
+            for (int i = 0; i < module.Boundaries.Count; i++)
+            {
+                var method = module.Boundaries[i].Method;
+                semantics.Fragment(b, new CodeText(method.Name + ";", method.Span),
+                    $"    static readonly delegate*<ref BoundaryInput, int> s_boundary{i} = &global::");
+            }
         b.Append($"    {cls}() : base({CSharpText.Literal(module.Name)})\n    {{\n");
         if(module.Contexts.Count>0)
             b.Append("        _contextDeclarations = new GrammarContextDecl[] { ").Append(string.Join(", ",module.Contexts.Select(c=>"new GrammarContextDecl(this, "+CSharpText.Literal(c.Name)+")"))).Append(" };\n");

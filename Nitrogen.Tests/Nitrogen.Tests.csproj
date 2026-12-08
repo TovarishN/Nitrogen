@@ -54,6 +54,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Nitrogen.Generator\Nitrogen.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" Aliases="generator" />
     <AdditionalFiles Include="Grammars/GrammarContext.ngr" Namespace="Nitrogen.Tests.ScopedContext" />
+    <AdditionalFiles Include="Grammars/CountedRunBlocks.ngr" Namespace="Nitrogen.Tests.CountedRuns" />
+    <AdditionalFiles Include="Grammars/BoundedGroups.ngr" Namespace="Nitrogen.Tests.BoundedGroups" />
     <AdditionalFiles Include="Grammars\PatternRefs.ngr" Namespace="Nitrogen.Tests.PatternRefs" />
     <AdditionalFiles Include="Grammars\QuoteHelpers.ngr" Namespace="Nitrogen.Tests.QuoteHelpers" />
     <AdditionalFiles Include="Grammars\QuoteLists.ngr" Namespace="Nitrogen.Tests.QuoteLists" />

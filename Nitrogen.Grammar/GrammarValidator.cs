@@ -3,7 +3,14 @@ namespace Nitrogen.Grammar;
 /// <summary>Validates a set of modules together, so cross-module references and extensions resolve.</summary>
 public static class GrammarValidator
 {
-    public static EquatableArray<GrammarDiagnostic> Validate(IEnumerable<ModuleDecl> modules) =>
+    public static EquatableArray<GrammarDiagnostic> Validate(IEnumerable<ModuleDecl> modules)
+    {
+        var diagnostics = new List<GrammarDiagnostic>();
+        var prepared = LexicalRules.Prepare(modules.ToList(), diagnostics);
+        return diagnostics.Count > 0 ? diagnostics.ToArray() : ValidatePrepared(prepared);
+    }
+
+    internal static EquatableArray<GrammarDiagnostic> ValidatePrepared(IEnumerable<ModuleDecl> modules) =>
         new Validation(modules).Run();
 
     sealed class Validation
@@ -34,6 +41,18 @@ public static class GrammarValidator
             var contextNames = new HashSet<string>(StringComparer.Ordinal);
             foreach(var context in module.Contexts)
                 if(!contextNames.Add(context.Name)) Report(GrammarCodes.DuplicateContext,$"duplicate context '{context.Name}'",context.Span,module);
+            var boundaryNames = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var boundary in module.Boundaries)
+            {
+                string name = boundary.Name.Name;
+                if (!boundaryNames.Add(name) || module.Rules.Any(rule => rule.Name == name) ||
+                    module.Functions.Any(function => function.Name.Name == name) ||
+                    module.Helpers.Any(helper => helper.Name.Name == name) ||
+                    module.Contexts.Any(context => context.Name == name))
+                    Report(GrammarCodes.LexicalBlock, $"boundary name '{name}' is already declared", boundary.Name.Span, module);
+                if (boundary.Method.Name.IndexOf('.') < 0)
+                    Report(GrammarCodes.LexicalBlock, "a boundary finder needs a fully qualified static method", boundary.Method.Span, module);
+            }
             CheckSymbols(module);
             _analysis.Helpers.CheckDeclarations(module, Report);
 
@@ -544,27 +563,62 @@ public static class GrammarValidator
             return GrammarExtraction.Children(expr).Any(child=>ContainsContext(child,module,implicitModule,visited));
         }
 
-        void CheckExpr(Expr expr, ModuleDecl module, string? implicitModule, bool inToken)
+        void CheckLexicalProgress(Expr expr, ModuleDecl module, string? implicitModule)
+        {
+            bool Nullable(Expr inner) => _analysis.IsNullable(inner, module, implicitModule);
+            string? message = expr switch
+            {
+                RepeatExpr repeat when repeat.Kind != RepeatKind.Optional && Nullable(repeat.Inner) =>
+                    "a repeated lexical expression must consume input",
+                SeparatedListExpr list when Nullable(list.Item) || Nullable(list.Separator) =>
+                    "both parts of a lexical separated list must consume input",
+                BoundedExpr bounded when LexicalRules.Elements(bounded.Body).FirstOrDefault() is { } first && Nullable(first) =>
+                    "the first parse call in a bounded group must consume input",
+                LexicalBoundaryExpr { Kind: LexicalBoundary.Text } text when Nullable(text.Inner) =>
+                    "a text expression must consume input",
+                _ => null,
+            };
+            if (message is not null) Report(GrammarCodes.LexicalBlock, message, expr.Span, module);
+            if (expr is not InlineLexicalExpr)
+                foreach (var child in GrammarExtraction.Children(expr)) CheckLexicalProgress(child, module, implicitModule);
+        }
+
+        void CheckExpr(Expr expr, ModuleDecl module, string? implicitModule, bool inToken, bool inLexical = false)
         {
             switch (expr)
             {
+                case LexicalBlockExpr block:
+                    foreach (var declaration in block.Declarations)
+                    {
+                        CheckLexicalProgress(declaration.Body, module, implicitModule);
+                        CheckExpr(declaration.Body, module, implicitModule, inToken, inLexical: true);
+                    }
+                    CheckLexicalProgress(block.Body, module, implicitModule);
+                    CheckExpr(block.Body, module, implicitModule, inToken, inLexical: true);
+                    break;
+                case BoundedExpr bounded:
+                    CheckExpr(bounded.Body, module, implicitModule, inToken, inLexical);
+                    break;
+                case LexicalBoundaryExpr boundary:
+                    CheckExpr(boundary.Inner, module, implicitModule, inToken, inLexical);
+                    break;
                 case SequenceExpr sequence:
                 {
                     var labels = new HashSet<string>(StringComparer.Ordinal);
-                    foreach (var item in sequence.Items)
-                    {
+                    var fields = inLexical ? LexicalRules.ShapeElements(sequence) : sequence.Items;
+                    foreach (var item in fields)
                         if (item is LabeledExpr labeled && !labels.Add(labeled.Label))
                             Report(GrammarCodes.DuplicateLabel, $"label '{labeled.Label}' is used twice", labeled.Span, module);
-                        CheckExpr(item, module, implicitModule, inToken);
-                    }
+                    foreach (var item in sequence.Items)
+                        CheckExpr(item, module, implicitModule, inToken, inLexical);
                     break;
                 }
                 case ChoiceExpr choice:
-                    foreach (var alternative in choice.Alternatives) CheckExpr(alternative, module, implicitModule, inToken);
-                    CheckShadowing(choice, module, implicitModule, inToken);
+                    foreach (var alternative in choice.Alternatives) CheckExpr(alternative, module, implicitModule, inToken, inLexical);
+                    CheckShadowing(choice, module, implicitModule, inToken || inLexical);
                     break;
                 case LabeledExpr labeled:
-                    CheckExpr(labeled.Inner, module, implicitModule, inToken);
+                    CheckExpr(labeled.Inner, module, implicitModule, inToken, inLexical);
                     break;
                 case ContextScopeExpr context:
                     _analysis.ResolveContext(context.Context, module, implicitModule, Report);
@@ -578,17 +632,17 @@ public static class GrammarValidator
                 case RepeatExpr repeat:
                     if(repeat.Kind != RepeatKind.Optional && _analysis.IsNullable(repeat.Inner,module,implicitModule) && ContainsContext(repeat.Inner,module,implicitModule))
                         Report(GrammarCodes.NullableContextRepeat,"a repeated context expression must consume input",repeat.Span,module);
-                    CheckExpr(repeat.Inner, module, implicitModule, inToken);
+                    CheckExpr(repeat.Inner, module, implicitModule, inToken, inLexical);
                     break;
                 case SeparatedListExpr list:
                     if(_analysis.IsNullable(list.Item,module,implicitModule) && _analysis.IsNullable(list.Separator,module,implicitModule)
                         && (ContainsContext(list.Item,module,implicitModule) || ContainsContext(list.Separator,module,implicitModule)))
                         Report(GrammarCodes.NullableContextRepeat,"a repeated context list must consume input",list.Span,module);
-                    CheckExpr(list.Item, module, implicitModule, inToken);
-                    CheckExpr(list.Separator, module, implicitModule, inToken);
+                    CheckExpr(list.Item, module, implicitModule, inToken, inLexical);
+                    CheckExpr(list.Separator, module, implicitModule, inToken, inLexical);
                     break;
                 case PredicateExpr predicate:
-                    CheckExpr(predicate.Inner, module, implicitModule, inToken);
+                    CheckExpr(predicate.Inner, module, implicitModule, inToken, inLexical);
                     break;
                 case ReferenceExpr reference:
                 {
@@ -686,6 +740,18 @@ public static class GrammarValidator
         {
             switch (expr)
             {
+                case LexicalBlockExpr block:
+                    AddFirsts(block.Body, module, implicitModule, firsts);
+                    break;
+                case InlineLexicalExpr local:
+                    AddFirsts(local.Body, module, implicitModule, firsts);
+                    break;
+                case BoundedExpr bounded:
+                    AddFirsts(bounded.Body, module, implicitModule, firsts);
+                    break;
+                case LexicalBoundaryExpr boundary:
+                    AddFirsts(boundary.Inner, module, implicitModule, firsts);
+                    break;
                 case ReferenceExpr reference:
                     if (_analysis.Resolve(reference.Name, reference.Span, module, implicitModule) is { } symbol)
                         firsts.Add(symbol.Key);

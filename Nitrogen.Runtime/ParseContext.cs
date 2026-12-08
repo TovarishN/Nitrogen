@@ -26,7 +26,7 @@ internal sealed class ParseContext
     internal static bool HasOversized => t_oversized?.TryGetTarget(out _) == true;
 
     public bool IsRetainable => Arena.NodeCapacity <= RetainedArenaNodes
-        && (long)Memo.Capacity + SeedMemo.Capacity <= RetainedMemoSlots;
+        && (long)Memo.Capacity + SeedMemo.Capacity + Arena.IdleBoundedSlots <= RetainedMemoSlots;
 
     public static ParseContext Acquire()
     {
@@ -45,6 +45,7 @@ internal sealed class ParseContext
 
     public static void Release(ParseContext context)
     {
+        context.Arena.TrimBoundedMemos((long)RetainedMemoSlots - context.Memo.Capacity - context.SeedMemo.Capacity);
         if (context.IsRetainable) t_cached = context;
         else if (t_oversized is null) t_oversized = new WeakReference<ParseContext>(context);
         else t_oversized.SetTarget(context);

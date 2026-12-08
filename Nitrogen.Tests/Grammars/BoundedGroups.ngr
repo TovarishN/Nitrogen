@@ -1,0 +1,23 @@
+syntax module BoundedGroups
+{
+    boundary Colon = Nitrogen.Tests.BoundedFixtureScanner.Find;
+    token Number = ['0'..'9']+;
+    syntax Value = Number;
+    syntax Alignment = "," Amount:Number;
+
+    syntax Entry = Head:Head "!" Other:Ordinary;
+    syntax Ordinary = "ok" Value:Number;
+    syntax Forward = Head / Fallback;
+    syntax AfterHead = Head "!" / Fallback;
+    syntax Fallback = Value:"#7:";
+    syntax Negative = !Head Value:"#7:";
+
+    extensible syntax Expr
+    {
+        | Nested = Item:Head
+    }
+
+    syntax Head = lexical {
+        match "#" bounded(Colon) { Value:parse(Value) Width:parse(Alignment)? } Close:":";
+    };
+}

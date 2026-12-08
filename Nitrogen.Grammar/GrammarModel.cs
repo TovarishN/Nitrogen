@@ -16,7 +16,12 @@ public sealed record ModuleDecl(
     EquatableArray<NamedPatternDecl> Patterns = default)
 {
     public EquatableArray<NameDecl> Contexts { get; init; }
+    public EquatableArray<BoundaryDecl> Boundaries { get; init; }
 }
+
+public sealed record BoundaryDecl(NameDecl Name, NameDecl Method, GrammarSpan Span);
+
+public sealed record BoundedExpr(NameDecl Boundary, Expr Body, GrammarSpan Span) : Expr(Span);
 
 public sealed record ContextTestExpr(NameDecl Context, GrammarSpan Span) : Expr(Span);
 public sealed record ContextScopeExpr(NameDecl Context, bool Value, Expr Inner, GrammarSpan Span) : Expr(Span);
@@ -134,6 +139,20 @@ public sealed record Alternative(
     bool IsTransparent = false);
 
 public abstract record Expr(GrammarSpan Span);
+
+public sealed record LexicalBlockExpr(EquatableArray<LexicalDeclaration> Declarations, Expr Body, GrammarSpan Span) : Expr(Span);
+
+public sealed record LexicalDeclaration(NameDecl Name, bool IsSyntax, Expr Body, GrammarSpan Span);
+
+public sealed record CaptureRunExpr(NameDecl Width, char Character, long Minimum, GrammarSpan Span) : Expr(Span);
+
+public enum RunMode { Exact, Shorter, Excess, Prefix }
+
+public sealed record MatchRunExpr(char Character, RunMode Mode, NameDecl Width, GrammarSpan Span) : Expr(Span);
+
+public enum LexicalBoundary { Text, Spaced, Parse }
+
+public sealed record LexicalBoundaryExpr(LexicalBoundary Kind, Expr Inner, GrammarSpan Span) : Expr(Span);
 
 public sealed record SequenceExpr(EquatableArray<Expr> Items, GrammarSpan Span) : Expr(Span);
 

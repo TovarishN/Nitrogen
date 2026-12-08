@@ -54,7 +54,8 @@ public sealed unsafe partial class Language
         if (!parsed.Success || parsed.HasErrors)
         {
             foreach (var diagnostic in parsed.Diagnostics)
-                diagnostics.Add(new("NQ0001", diagnostic.Span, parsed.FormatMessage(diagnostic)));
+                diagnostics.Add(new(diagnostic.Code == DiagnosticCode.BoundedQuotation ? "NQ0008" : "NQ0001",
+                    diagnostic.Span, parsed.FormatMessage(diagnostic)));
             if (diagnostics.Count == 0) diagnostics.Add(new("NQ0001", default, "The quotation did not parse."));
         }
         else if (Enumerable.Range(0, parsed.Tree.NodeCount).Any(n => parsed.Tree.Kind(n) == SyntaxKinds.ListHole &&

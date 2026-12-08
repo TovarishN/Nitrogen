@@ -6,28 +6,31 @@ namespace Nitrogen.Grammar;
 /// Emits syntax rules and extensible alternatives. Every element becomes a bool expression that
 /// pushes exactly one node (none for a predicate) and leaves no trace when it fails.
 /// </summary>
-internal sealed class SyntaxCodeWriter
+internal sealed partial class SyntaxCodeWriter
 {
     readonly EmitModel _model;
     readonly ModuleInfo _info;
     readonly TokenCodeWriter _tokens;
     readonly StringBuilder _helpers;
+    readonly bool _quotationSyntaxOnly;
     int _counter;
     readonly Dictionary<RecoverySite, string> _siteFields = new();
 
-    public SyntaxCodeWriter(EmitModel model, ModuleInfo info, TokenCodeWriter tokens, StringBuilder helpers)
+    public SyntaxCodeWriter(EmitModel model, ModuleInfo info, TokenCodeWriter tokens, StringBuilder helpers, bool quotationSyntaxOnly)
     {
         _model = model;
         _info = info;
         _tokens = tokens;
         _helpers = helpers;
+        _quotationSyntaxOnly = quotationSyntaxOnly;
     }
 
     public static IReadOnlyList<Expr> Elements(Expr body)
     {
+        if (body is LexicalBlockExpr block) return LexicalRules.ShapeElements(block.Body);
         body=GrammarContextSyntax.Unwrap(body);
         if (GrammarContextSyntax.SharedChoice(body) is { } choice) return GrammarContextSyntax.FlatElements(choice.Alternatives[0]).ToList();
-        return body is SequenceExpr sequence ? sequence.Items.ToList() : new List<Expr> { body };
+        return LexicalRules.ShapeElements(body);
     }
 
     public static string MethodName(KindInfo kind) => $"Parse{kind.Point!.Rule.Name}_{kind.Alternative!.Name}";
@@ -54,9 +57,18 @@ internal sealed class SyntaxCodeWriter
             .Append($"        if (!s.Tracking) return Parse{rule.Name}__(ref s);\n")
             .Append($"        if (s.TryReuse({_info.KindsName}.{CSharpText.Identifier(rule.Name)})) return true;\n")
             .Append("        int at = s.Position, outer = s.BeginExamined();\n")
-            .Append($"        bool parsed = Parse{rule.Name}__(ref s);\n")
-            .Append($"        s.EndRule({_info.KindsName}.{CSharpText.Identifier(rule.Name)}, at, outer, parsed);\n")
-            .Append("        return parsed;\n    }\n\n");
+            .Append("        bool parsed = false;\n        try\n        {\n")
+            .Append($"            parsed = Parse{rule.Name}__(ref s);\n")
+            .Append("            return parsed;\n        }\n        finally\n        {\n")
+            .Append($"            s.EndRule({_info.KindsName}.{CSharpText.Identifier(rule.Name)}, at, outer, parsed);\n")
+            .Append("        }\n    }\n\n");
+        if (rule.Body is LexicalBlockExpr lexical)
+        {
+            WriteLexicalBlock(b, $"Parse{rule.Name}__", lexical, $"{_info.KindsName}.{CSharpText.Identifier(rule.Name)}", module, null,
+                module.Name + "." + rule.Name);
+            return;
+        }
+
         string implementation=RootContextBody(b,$"Parse{rule.Name}__",rule.Body,module,null);
         b.Append($"    static bool {implementation}(ref ParserState s)\n    {{\n");
         b.Append($"        if (s.TryHole({CSharpText.Literal(module.Name + "." + rule.Name)})) return true;\n");
@@ -111,6 +123,11 @@ internal sealed class SyntaxCodeWriter
         var point = kind.Point!;
         string implicitModule = kind.ImplicitModule!;
         var module = _info.Module;
+        if (alternative.Body is LexicalBlockExpr lexical)
+        {
+            WriteLexicalBlock(b, MethodName(kind), lexical, null, module, implicitModule);
+            return;
+        }
         bool postfix = _model.Analysis.IsPostfix(alternative, module, implicitModule, point.Key);
         if (GrammarContextSyntax.SharedChoice(alternative.Body) is { } choiceBody)
         {
@@ -244,6 +261,8 @@ internal sealed class SyntaxCodeWriter
         {
             case LabeledExpr labeled:
                 return MayBeListOrNull(labeled.Inner, module, implicitModule, aliases);
+            case LexicalBoundaryExpr { Kind: not LexicalBoundary.Text } boundary:
+                return MayBeListOrNull(boundary.Inner, module, implicitModule, aliases);
             case ContextScopeExpr context:
                 return MayBeListOrNull(context.Inner,module,implicitModule,aliases);
             case ContextTestExpr:

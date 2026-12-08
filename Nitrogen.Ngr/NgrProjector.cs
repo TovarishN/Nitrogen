@@ -89,6 +89,7 @@ internal static class NgrProjector
         var helpers = new List<QuoteHelperDecl>();
         var functions = new List<GrammarFunctionDecl>();
         var contexts = new List<NameDecl>();
+        var boundaries = new List<BoundaryDecl>();
         var patterns = new List<NamedPatternDecl>();
         foreach (var item in Items(module.Arguments[1]))
         {
@@ -125,6 +126,9 @@ internal static class NgrProjector
                     { Match = new(Name(body.Arguments[0]), arms, Span(body)) });
                     break;
                 }
+                case "BoundaryDeclaration":
+                    boundaries.Add(new(Name(a[0]), Name(a[1]), Span(member)));
+                    break;
                 case "ContextDeclaration":
                     contexts.Add(Name(a[0]));
                     break;
@@ -172,7 +176,7 @@ internal static class NgrProjector
             }
         }
         return new ModuleDecl(Text(module.Arguments[0]), usings.ToArray(), rules.ToArray(), extends.ToArray(), Span(module),
-            symbols.ToArray(), builtins.ToArray(), symbolProperties.ToArray(), helpers.ToArray(), functions.ToArray(), patterns.ToArray()) { Contexts = contexts.ToArray() };
+            symbols.ToArray(), builtins.ToArray(), symbolProperties.ToArray(), helpers.ToArray(), functions.ToArray(), patterns.ToArray()) { Contexts = contexts.ToArray(), Boundaries = boundaries.ToArray() };
     }
 
     static EquatableArray<Alternative> Alternatives(HirNode list)
@@ -568,6 +572,44 @@ internal static class NgrProjector
                 var tail = (HirOperation)primary.Arguments[1];
                 if (Kind(tail) != "SeparatorTail") return inner; // a plain group keeps the inner span
                 return new SeparatedListExpr(inner, Expression(tail.Arguments[0]), Text(tail.Arguments[1]) == "+", Span(primary));
+            }
+            case "BoundedGroup":
+                return new BoundedExpr(Name(primary.Arguments[0]), Expression(primary.Arguments[1]), Span(primary));
+            case "LexicalBlock":
+            {
+                var body = Expect(primary.Arguments[0], "LexicalBlockBody");
+                var declarations = Items(body.Arguments[0]).Select(node =>
+                {
+                    var local = Expect(node, "LexicalLocal");
+                    return new LexicalDeclaration(Name(local.Arguments[1]), Text(local.Arguments[0]) != "fragment",
+                        Expression(local.Arguments[2]), Span(local));
+                }).ToArray();
+                return new LexicalBlockExpr(declarations, Expression(body.Arguments[1]), Span(primary));
+            }
+            case "CaptureRun":
+                return new CaptureRunExpr(Name(primary.Arguments[0]), ((CharValueExpr)ValueOf(primary.Arguments[1])).Value,
+                    ((IntValueExpr)ValueOf(primary.Arguments[2])).Value, Span(primary));
+            case "MatchRun":
+            {
+                var mode = Text(primary.Arguments[1]) switch
+                {
+                    "exact" => RunMode.Exact,
+                    "shorter" => RunMode.Shorter,
+                    "excess" => RunMode.Excess,
+                    "prefix" => RunMode.Prefix,
+                    _ => throw Unexpected(primary),
+                };
+                return new MatchRunExpr(((CharValueExpr)ValueOf(primary.Arguments[0])).Value, mode,
+                    Name(primary.Arguments[2]), Span(primary));
+            }
+            case "LexicalText":
+                return new LexicalBoundaryExpr(LexicalBoundary.Text, Expression(primary.Arguments[0]), Span(primary));
+            case "LexicalSpaced":
+                return new LexicalBoundaryExpr(LexicalBoundary.Spaced, Expression(primary.Arguments[0]), Span(primary));
+            case "LexicalParse":
+            {
+                var name = Name(primary.Arguments[0]);
+                return new LexicalBoundaryExpr(LexicalBoundary.Parse, new ReferenceExpr(name.Name, name.Span), Span(primary));
             }
             case "ContextTest":
                 return new ContextTestExpr(Name(primary.Arguments[0]),Span(primary));

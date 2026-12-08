@@ -19,6 +19,8 @@ public static class GrammarDumper
         foreach (var builtin in module.Builtins)
             builder.Append(" (builtin ").Append(builtin.Kind.Name).Append(builtin.Scope is { } scope ? " in " + scope.Name : "").Append(' ')
                 .Append(string.Join(" ", builtin.Names.Select(n => n.Name))).Append(')');
+        foreach (var boundary in module.Boundaries)
+            builder.Append(" (boundary ").Append(boundary.Name.Name).Append(' ').Append(boundary.Method.Name).Append(')');
         foreach(var context in module.Contexts) builder.Append(" (context ").Append(context.Name).Append(')');
         foreach (var property in module.SymbolProperties) builder.Append(SymbolProperty(property));
         foreach (var helper in module.Helpers)
@@ -122,6 +124,12 @@ public static class GrammarDumper
 
     public static string Dump(Expr expr) => expr switch
     {
+        LexicalBlockExpr block => "(lexical " + string.Join(" ", block.Declarations.Select(local =>
+            $"({(local.IsSyntax ? "inline-syntax" : "fragment")} {local.Name.Name} {Dump(local.Body)})").Append(Dump(block.Body))) + ")",
+        BoundedExpr bounded => $"(bounded {bounded.Boundary.Name} {Dump(bounded.Body)})",
+        CaptureRunExpr capture => $"(capture {capture.Width.Name} {CSharpText.CharLiteral(capture.Character)} {capture.Minimum})",
+        MatchRunExpr run => $"(run {CSharpText.CharLiteral(run.Character)} {run.Mode.ToString().ToLowerInvariant()} {run.Width.Name})",
+        LexicalBoundaryExpr boundary => $"({boundary.Kind.ToString().ToLowerInvariant()} {Dump(boundary.Inner)})",
         SequenceExpr s => "(seq " + string.Join(" ", s.Items.Select(i => Dump(i))) + ")",
         ChoiceExpr c => "(choice " + string.Join(" ", c.Alternatives.Select(a => Dump(a))) + ")",
         LabeledExpr l => $"(label {l.Label} {Dump(l.Inner)})",
