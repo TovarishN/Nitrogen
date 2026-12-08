@@ -140,7 +140,8 @@ public sealed class GrammarWorkspace
             var evaluation = Evaluation(types, language!, diagnostics);
             var fixes = Fixes(types, diagnostics);
             var calls = Calls(types, diagnostics);
-            var snapshot = new WorkspaceSnapshot(version, diagnostics, language, context, modules, evaluation, fixes, calls);
+            var providers = StaticValues(types, t => t == typeof(DocumentDiagnosticProvider)).OfType<DocumentDiagnosticProvider>().Distinct().ToArray();
+            var snapshot = new WorkspaceSnapshot(version, diagnostics, language, context, modules, evaluation, fixes, calls, providers);
             Current = snapshot;
             return snapshot;
         }
@@ -291,6 +292,7 @@ public sealed class GrammarWorkspace
         return trusted
             .Where(p => p.Length > 0 && string.Equals(Path.GetDirectoryName(p), framework, StringComparison.Ordinal))
             .Append(PathOf(typeof(Language).Assembly))
+            .Append(PathOf(typeof(GrammarWorkspace).Assembly))
             .Distinct(StringComparer.Ordinal)
             .Select(p => (CodeAnalysis.MetadataReference)CodeAnalysis.MetadataReference.CreateFromFile(p))
             .ToArray();

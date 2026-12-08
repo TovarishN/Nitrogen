@@ -65,7 +65,10 @@ public sealed partial class NitrogenLanguageService
         foreach (var overlay in _signatureInputs.Values) files[overlay.Path] = overlay;
         var inputs = new InputSnapshot(root, files, false, roots);
         var oldEntries = _signatureEntries.Values.ToArray();
-        var previousUris = _signatureResults.Keys.Concat(_signaturePrimaries.Keys).ToHashSet(StringComparer.Ordinal);
+        var previousUris = _signatureResults.Keys.Concat(_signaturePrimaries.Keys)
+            .Concat(_signatureResults.Values.SelectMany(result => result.Diagnostics)
+                .Select(diagnostic => SignatureUri(diagnostic.Location.Path)))
+            .ToHashSet(StringComparer.Ordinal);
         _signatureResults.Clear();
         _signaturePrimaryLayers.Clear();
         _signatureDefinitions.Clear();
@@ -78,7 +81,11 @@ public sealed partial class NitrogenLanguageService
                 DocumentSignatures.Read(input.Text).Signatures.Any(signature => signature.Mode == SignatureMode.Grammar))
             .SelectMany(input => GrammarParser.ParseDeclaration(DocumentSignatures.Read(input.Text).MaskedText).File?.Languages.SelectMany(language => language.Extensions) ?? [])
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var candidates = inputs.Files.Values.Where(input => augmentation || HasSignature(input) || declaredExtensions.Contains(Path.GetExtension(input.Path)) || Path.GetFileName(input.Path) == "nitrogen.json").ToList();
+        // Legacy configured languages with snapshot validators also need this analysis pass.
+        // Keep ordinary legacy languages on their existing path.
+        var validatorExtensions = _grammarLanguages.Where(l=>l.Snapshot?.DiagnosticProviders.Count > 0)
+            .SelectMany(l=>l.Extensions).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var candidates = inputs.Files.Values.Where(input => augmentation || validatorExtensions.Contains(Path.GetExtension(input.Path)) || HasSignature(input) || declaredExtensions.Contains(Path.GetExtension(input.Path)) || Path.GetFileName(input.Path) == "nitrogen.json").ToList();
         // Existing signed inputs continue to reclassify when their signature is removed.
         candidates.AddRange(_signatureInputs.Values.Where(i => previousUris.Contains(SignatureUri(i.Path))));
         foreach (var input in candidates.DistinctBy(i => i.Path))

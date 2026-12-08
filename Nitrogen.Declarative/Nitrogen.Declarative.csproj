@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile>
+    <Description>Typed declarative contracts, record projection, and pure state-machine execution.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Update="README.md" Pack="true" PackagePath="/" />
+    <ProjectReference Include="../Nitrogen.Runtime/Nitrogen.Runtime.csproj" />
+    <ProjectReference Include="../Nitrogen.Generator/Nitrogen.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <AdditionalFiles Include="Meta.ngr" Namespace="Nitrogen.Declarative.Syntax" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="Namespace" />
+    <CompilerVisibleProperty Include="RootNamespace" />
+    <None Update="Meta.ngr" Pack="true" PackagePath="contentFiles/any/any/Nitrogen.Declarative/" />
+    <None Include="*.cs" Pack="true" PackagePath="contentFiles/any/any/Nitrogen.Declarative/" />
+  </ItemGroup>
+</Project>

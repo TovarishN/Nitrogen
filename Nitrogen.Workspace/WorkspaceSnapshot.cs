@@ -15,7 +15,7 @@ public sealed class WorkspaceSnapshot : IDisposable
 
     internal WorkspaceSnapshot(int version, IReadOnlyList<WorkspaceDiagnostic> diagnostics,
         Language? language = null, WorkspaceLoadContext? context = null, SyntaxModule[]? modules = null,
-        BoundEvaluation? evaluation = null, DiagnosticFixes? fixes = null, CallSignatures? calls = null)
+        BoundEvaluation? evaluation = null, DiagnosticFixes? fixes = null, CallSignatures? calls = null, IReadOnlyList<DocumentDiagnosticProvider>? diagnosticProviders = null)
     {
         Version = version;
         Diagnostics = diagnostics;
@@ -23,6 +23,7 @@ public sealed class WorkspaceSnapshot : IDisposable
         Evaluation = evaluation;
         Fixes = fixes;
         Calls = calls;
+        DiagnosticProviders = diagnosticProviders ?? [];
         _context = context;
         _modules = modules ?? [];
     }
@@ -43,6 +44,8 @@ public sealed class WorkspaceSnapshot : IDisposable
 
     /// <summary>The helper sources' call signatures; null when there are none.</summary>
     public CallSignatures? Calls { get; private set; }
+
+    public IReadOnlyList<DocumentDiagnosticProvider> DiagnosticProviders { get; private set; }
 
     public bool Succeeded => Language is not null;
 
@@ -73,6 +76,7 @@ public sealed class WorkspaceSnapshot : IDisposable
         Evaluation = null;
         Fixes = null;
         Calls = null;
+        DiagnosticProviders = [];
         _modules = [];
         var context = _context;
         _context = null;

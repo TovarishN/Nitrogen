@@ -54,6 +54,7 @@ public sealed class DocumentAnalysisSession : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         cancellationToken.ThrowIfCancellationRequested();
+        inputs = WithOverlays(inputs, [input]);
         var classification = _classifier.Classify(input, inputs);
         var issues = classification.Diagnostics.ToList();
         if (DocumentSignatures.Read(input.Text).Signatures.Any(s => s.Mode == SignatureMode.Grammar))
@@ -86,6 +87,29 @@ public sealed class DocumentAnalysisSession : IDisposable
                 AddBindingDiagnostics(project, semantics, projection, issues);
             }
         }
+        foreach (var selection in classification.Selections.Where(s => s.IsPrimary).DistinctBy(s=>s.Definition.Id))
+        {
+            if (!_compiled.TryGetValue(selection.Definition.Id,out var compilation)) continue;
+            foreach (var provider in compilation.Snapshot.DiagnosticProviders)
+            {
+                try
+                {
+                    var extra = provider.Analyze(new(input,inputs,selection.Definition));
+                    foreach (var issue in extra)
+                    {
+                        if (!inputs.Files.TryGetValue(issue.Location.Path,out var target) || issue.Location.Start < 0 || issue.Location.Length < 0
+                            || issue.Location.Start > target.Text.Length || issue.Location.Length > target.Text.Length - issue.Location.Start)
+                            throw new InvalidOperationException("validator returned a diagnostic outside its input snapshot");
+                        issues.Add(issue);
+                    }
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+                catch (Exception error)
+                {
+                    issues.Add(new("NGR0407","document validator failed: " + error.Message,new(input.Path,0,0),[],"nitrogen",true));
+                }
+            }
+        }
         cancellationToken.ThrowIfCancellationRequested();
         return new(input.Path, input.Version, issues.DistinctBy(i => (i.Code, i.Message, i.Location, i.Source)).ToArray(), classification, epoch);
     }
@@ -94,6 +118,7 @@ public sealed class DocumentAnalysisSession : IDisposable
     public async Task<IReadOnlyList<DocumentAnalysisResult>> AnalyzeManyAsync(IEnumerable<DocumentInput> documents, InputSnapshot inputs, CancellationToken cancellationToken)
     {
         var pending = documents.Select(input => (Input: input, Epoch: Interlocked.Increment(ref _nextEpoch))).ToArray();
+        inputs = WithOverlays(inputs,pending.Select(p=>p.Input));
         foreach (var item in pending) _epochs[item.Input.Path] = item.Epoch;
         await _gate.WaitAsync(cancellationToken);
         try
@@ -146,6 +171,13 @@ public sealed class DocumentAnalysisSession : IDisposable
         foreach (var diagnostic in semantics[path].Diagnostics())
             issues.Add(projection.Projection.Map(new AnalysisIssue(diagnostic.Code, diagnostic.Message, new(path, diagnostic.Span.Start, diagnostic.Span.Length), [], source,
                 diagnostic.Severity == DiagnosticSeverity.Error && !diagnostic.Code.StartsWith("NS000", StringComparison.Ordinal), projection.Selection.Key)));
+    }
+
+    static InputSnapshot WithOverlays(InputSnapshot inputs,IEnumerable<DocumentInput> overlays)
+    {
+        var files = new Dictionary<string,DocumentInput>(inputs.Files,DefinitionPaths.Comparer);
+        foreach (var input in overlays) files[input.Path] = input;
+        return inputs with { Files = files };
     }
 
     public bool IsCurrent(DocumentAnalysisResult result) =>

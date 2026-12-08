@@ -11,4 +11,8 @@
   <Project Path="Nitrogen.Runtime/Nitrogen.Runtime.csproj" />
   <Project Path="Nitrogen.Tests/Nitrogen.Tests.csproj" />
   <Project Path="Nitrogen.Workspace/Nitrogen.Workspace.csproj" />
+  <Project Path="Nitrogen.Declarative/Nitrogen.Declarative.csproj" />
+  <Project Path="Nitrogen.Declarative.Workspace/Nitrogen.Declarative.Workspace.csproj" />
+  <Project Path="examples/Counter/Counter.csproj" />
+  <Project Path="Nitrogen.Declarative.Tests/Nitrogen.Declarative.Tests.csproj" />
 </Solution>

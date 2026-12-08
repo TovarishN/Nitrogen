@@ -314,3 +314,7 @@ a workspace `nitrogen.json` declares. From a checkout, run any of these as
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Declarative contracts and machines
+
+[Nitrogen.Declarative](Nitrogen.Declarative/README.md) provides reusable contract, projection and state-machine languages. [The workspace adapter](Nitrogen.Declarative.Workspace/README.md) adds snapshot diagnostics; [Counter](examples/Counter/README.md) is an independent consumer.

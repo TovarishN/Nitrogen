@@ -1,0 +1,15 @@
+machine Counter event Counter.Tick {
+  requires Core.Add;
+  requires Core.AtLeast;
+  count: Core.Scalar;
+  initial Ready;
+  state Ready;
+  on "add" in Ready -> Ready {
+    require Core.AtLeast(event.Amount, 0);
+    set count = Core.Add(count, event.Amount);
+  }
+  on "reject" in Ready -> Ready {
+    set count = Core.Add(count, event.Amount);
+    require false;
+  }
+}

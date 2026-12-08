@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Nitrogen.Declarative/Nitrogen.Declarative.csproj" />
+    <Compile Remove="CounterEditor.cs" />
+    <None Update="counter.*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

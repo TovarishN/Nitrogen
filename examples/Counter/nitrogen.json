@@ -1,0 +1,73 @@
+{
+  "languages": [
+    {
+      "name": "Contracts",
+      "extensions": [
+        ".contracts"
+      ],
+      "grammars": [
+        "../../Nitrogen.Declarative/Meta.ngr"
+      ],
+      "start": "Meta.ContractDocument",
+      "namespace": "Nitrogen.Declarative.Syntax",
+      "sources": [
+        "../../Nitrogen.Declarative/Expressions.cs",
+        "../../Nitrogen.Declarative/DeclarationValidator.cs",
+        "../../Nitrogen.Declarative/StructuralProjection.cs",
+        "../../Nitrogen.Declarative/Compiler.cs",
+        "../../Nitrogen.Declarative/Models.cs",
+        "../../Nitrogen.Declarative/Machine.cs",
+        "../../Nitrogen.Declarative/Capabilities.cs",
+        "../../Nitrogen.Declarative/Contracts.cs",
+        "../../Nitrogen.Declarative.Workspace/ProgramDiagnostics.cs",
+        "CounterEditor.cs"
+      ]
+    },
+    {
+      "name": "Projections",
+      "extensions": [
+        ".projections"
+      ],
+      "grammars": [
+        "../../Nitrogen.Declarative/Meta.ngr"
+      ],
+      "start": "Meta.ProjectionDocument",
+      "namespace": "Nitrogen.Declarative.Syntax",
+      "sources": [
+        "../../Nitrogen.Declarative/Expressions.cs",
+        "../../Nitrogen.Declarative/DeclarationValidator.cs",
+        "../../Nitrogen.Declarative/StructuralProjection.cs",
+        "../../Nitrogen.Declarative/Compiler.cs",
+        "../../Nitrogen.Declarative/Models.cs",
+        "../../Nitrogen.Declarative/Machine.cs",
+        "../../Nitrogen.Declarative/Capabilities.cs",
+        "../../Nitrogen.Declarative/Contracts.cs",
+        "../../Nitrogen.Declarative.Workspace/ProgramDiagnostics.cs",
+        "CounterEditor.cs"
+      ]
+    },
+    {
+      "name": "Machines",
+      "extensions": [
+        ".machine"
+      ],
+      "grammars": [
+        "../../Nitrogen.Declarative/Meta.ngr"
+      ],
+      "start": "Meta.MachineDocument",
+      "namespace": "Nitrogen.Declarative.Syntax",
+      "sources": [
+        "../../Nitrogen.Declarative/Expressions.cs",
+        "../../Nitrogen.Declarative/DeclarationValidator.cs",
+        "../../Nitrogen.Declarative/StructuralProjection.cs",
+        "../../Nitrogen.Declarative/Compiler.cs",
+        "../../Nitrogen.Declarative/Models.cs",
+        "../../Nitrogen.Declarative/Machine.cs",
+        "../../Nitrogen.Declarative/Capabilities.cs",
+        "../../Nitrogen.Declarative/Contracts.cs",
+        "../../Nitrogen.Declarative.Workspace/ProgramDiagnostics.cs",
+        "CounterEditor.cs"
+      ]
+    }
+  ]
+}

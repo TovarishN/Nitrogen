@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><IsPackable>true</IsPackable><PackageReadmeFile>README.md</PackageReadmeFile><Description>Snapshot-based editor diagnostics for Nitrogen.Declarative programs.</Description></PropertyGroup>
+  <ItemGroup>
+    <None Update="README.md" Pack="true" PackagePath="/" />
+    <ProjectReference Include="../Nitrogen.Declarative/Nitrogen.Declarative.csproj" />
+    <ProjectReference Include="../Nitrogen.Workspace/Nitrogen.Workspace.csproj" />
+    <None Include="*.cs" Pack="true" PackagePath="contentFiles/any/any/Nitrogen.Declarative.Workspace/" />
+  </ItemGroup>
+</Project>

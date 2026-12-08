@@ -1,0 +1,51 @@
+syntax module Meta
+{
+  symbols { state type }
+  token Digits = ['0'..'9']+;
+  token Number = Digits ("." Digits)?;
+  token IdStart = ['a'..'z' 'A'..'Z' '_'];
+  token IdPart = ['a'..'z' 'A'..'Z' '0'..'9' '_'];
+  token Id = IdStart IdPart* ("." IdStart IdPart*)*;
+  token String = "\"" [^ '"' '\n' '\r']* "\"";
+
+  syntax ContractDocument = "contract" Name:Id "{" Items:Declaration* "}"
+    lowers Meta.ContractDoc(text Name, sequence Meta.Declaration Items);
+  syntax Declaration = RecordDecl / OpaqueDecl / CapabilityDecl;
+  syntax RecordDecl = "record" Name:Id "{" Fields:FieldDecl* Checks:InvariantDecl* "}"
+    declares type Name in file
+    lowers Meta.RecordDecl(text Name, sequence Meta.FieldDecl Fields, sequence Meta.InvariantDecl Checks);
+  syntax OpaqueDecl = "opaque" Name:Id ";" declares type Name in file lowers Meta.OpaqueDecl(text Name);
+  syntax CapabilityDecl = "pure" "capability" Name:Id "(" Inputs:(TypeExpr; ",")* ")" "->" Result:TypeExpr ";"
+    lowers Meta.CapabilityDecl(text Name, sequence Meta.TypeExpr Inputs, Result);
+  syntax FieldDecl = Name:Id ":" Type:TypeExpr ";" lowers Meta.FieldDecl(text Name, Type);
+  syntax TypeExpr = SequenceType / NamedType;
+  syntax NamedType = Name:Id lowers Meta.NamedType(text Name);
+  syntax SequenceType = "sequence" Element:NamedType lowers Meta.SequenceType(Element);
+  syntax InvariantDecl = "check" Code:Id Message:String "when" Condition:Expr ";"
+    lowers Meta.InvariantDecl(text Code, text Message, Condition);
+
+  syntax ProjectionDocument = "projections" "{" Items:ProjectionDecl* "}" lowers Meta.ProjectionDoc(sequence Meta.ProjectionDecl Items);
+  syntax ProjectionDecl = "record" Record:Id "->" Target:Id ";" lowers Meta.ProjectionDecl(text Record, text Target);
+
+  syntax MachineDocument = "machine" Name:Id "event" Event:TypeExpr "{"
+    Requires:Requirement* Variables:FieldDecl* Guards:GuardAction*
+    "initial" Initial:StateRef ";" States:StateDecl+ Transitions:TransitionDecl* "}"
+    lowers Meta.MachineDoc(text Name, Event, sequence Meta.Requirement Requires, sequence Meta.FieldDecl Variables,
+      sequence Meta.ActionDecl Guards, Initial, sequence Meta.StateDecl States, sequence Meta.TransitionDecl Transitions);
+  syntax Requirement = "requires" Name:Id ";" lowers Meta.Requirement(text Name);
+  syntax StateDecl = "state" Name:Id ";" declares state Name in file lowers Meta.StateDecl(text Name);
+  syntax StateRef = Name:Id references state Name lowers Meta.StateRef(text Name);
+  syntax TransitionDecl = "on" Event:String "in" From:StateRef "->" To:StateRef "{" Actions:ActionDecl* "}"
+    lowers Meta.TransitionDecl(text Event, From, To, sequence Meta.ActionDecl Actions);
+  syntax ActionDecl = GuardAction / SetAction;
+  syntax GuardAction = "require" Condition:Expr ";" lowers Meta.GuardAction(Condition);
+  syntax SetAction = "set" Name:Id "=" Value:Expr ";" lowers Meta.SetAction(text Name, Value);
+
+  syntax Expr = CallExpr / TextExpr / NumberExpr / BooleanExpr / ReferenceExpr;
+  syntax CallExpr = Name:Id "(" Args:(Expr; ",")* ")" lowers Meta.CallExpr(text Name, sequence Meta.Expr Args);
+  syntax ReferenceExpr = Path:Id lowers Meta.ReferenceExpr(text Path);
+  syntax TextExpr = Value:String lowers Meta.TextExpr(text Value);
+  syntax NumberExpr = Value:ScalarLiteral lowers Meta.NumberExpr(Value);
+  syntax BooleanExpr = Value:("true" / "false") lowers Meta.BooleanExpr(text Value);
+  syntax ScalarLiteral = Sign:"-"? Value:Number lowers literal Core.Scalar this;
+}

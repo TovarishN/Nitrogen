@@ -1,0 +1,4 @@
+contract Counter {
+  record Tick { Amount: Core.Scalar; }
+  pure capability Counter.Fail(Core.Scalar) -> Core.Scalar;
+}
