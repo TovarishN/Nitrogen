@@ -42,7 +42,7 @@ internal delegate void GrammarReport(string code, string message, GrammarSpan sp
 /// rules (first declaration wins), every extension point's alternatives across all modules, name
 /// resolution, and nullability.
 /// </summary>
-internal sealed class GrammarAnalysis
+internal sealed partial class GrammarAnalysis
 {
     readonly List<ModuleDecl> _modules;
     readonly Dictionary<string, ModuleDecl> _byName = new(StringComparer.Ordinal);
@@ -70,6 +70,22 @@ internal sealed class GrammarAnalysis
     public bool HasModule(string name) => _byName.ContainsKey(name);
 
     public ModuleDecl? FindModule(string name) => _byName.TryGetValue(name, out var module) ? module : null;
+
+    /// <summary>A named pattern by qualified name, or by simple name in the module or a module it uses; null when absent or ambiguous.</summary>
+    public (ModuleDecl Module, NamedPatternDecl Pattern)? ResolvePattern(string name, ModuleDecl from) =>
+        PatternCandidates(name, from) is { Count: 1 } found ? found[0] : null;
+
+    /// <summary>Every named pattern <paramref name="name"/> could mean from <paramref name="from"/>; more than one is ambiguous.</summary>
+    public IReadOnlyList<(ModuleDecl Module, NamedPatternDecl Pattern)> PatternCandidates(string name, ModuleDecl from)
+    {
+        int dot = name.LastIndexOf('.');
+        if (dot >= 0)
+            return FindModule(name.Substring(0, dot)) is { } owner &&
+                owner.Patterns.FirstOrDefault(p => p.Name.Name == name.Substring(dot + 1)) is { } qualified ? [(owner, qualified)] : [];
+        if (from.Patterns.FirstOrDefault(p => p.Name.Name == name) is { } local) return [(from, local)];
+        return ImportedModules(from, null).Distinct(StringComparer.Ordinal).Select(FindModule).OfType<ModuleDecl>()
+            .SelectMany(module => module.Patterns.Where(p => p.Name.Name == name).Select(p => (module, p))).ToList();
+    }
 
     public IReadOnlyList<string> PointKeys => _pointOrder;
 
@@ -116,6 +132,8 @@ internal sealed class GrammarAnalysis
         LabeledExpr l => IsNullable(l.Inner, module, implicitModule),
         RepeatExpr r => r.Kind != RepeatKind.OneOrMore || IsNullable(r.Inner, module, implicitModule),
         SeparatedListExpr l => !l.AtLeastOne || IsNullable(l.Item, module, implicitModule),
+        ContextScopeExpr c => IsNullable(c.Inner, module, implicitModule),
+        ContextTestExpr => true,
         PredicateExpr => true,
         ReferenceExpr r => Resolve(r.Name, r.Span, module, implicitModule) is { } symbol && _nullable.Contains(symbol.Key),
         _ => false,

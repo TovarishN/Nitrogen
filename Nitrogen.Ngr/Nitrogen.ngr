@@ -34,7 +34,7 @@ syntax module Nitrogen
 
   // Binding (issue 238): modules and rules, for outlines and colour. References are optional: a
   // qualified or used name from another module simply stays unresolved and unreported.
-  symbols { module rule property }
+  symbols { module rule property contextFlag }
 
   syntax File           = Languages:LanguageDeclaration? Modules:Module*  lowers Grammar.File(sequence Grammar.Module Modules, optional Grammar.LanguageDeclaration Languages);
   syntax LanguageDeclaration = "language" Name:Identifier "{" Settings:LanguageSetting* "}"
@@ -53,7 +53,7 @@ syntax module Nitrogen
                           lowers Grammar.LanguagePresentationSetting(text Kind, text Name, text Value);
   syntax Module         = "syntax" "module" Name:QualifiedName "{" Members:Member* "}"  declares module Name scope
                           lowers Grammar.Module(text Name, sequence Grammar.Member Members);
-  syntax Member         = QuoteMatchHelper / QuoteHelper / GrammarFunction / Using / Symbols / SymbolProperty / Builtin / TokenRule / SyntaxRule / ExtensibleRule / Extend;
+  syntax Member         = ContextDeclaration / NamedPattern / QuoteMatchHelper / QuoteHelper / GrammarFunction / Using / Symbols / SymbolProperty / Builtin / TokenRule / SyntaxRule / ExtensibleRule / Extend;
   syntax QuoteHelper = "syntax"? "function" Name:Identifier "(" Parameters:(QuoteParameter; ",")* ")" ":" Category:QualifiedName "=" Body:TemplateString ";"
                        lowers Grammar.QuoteHelper(text Name, sequence Grammar.QuoteParameter Parameters, text Category, text Body);
   syntax QuoteMatchHelper = "syntax"? "function" Name:Identifier "(" Parameters:(QuoteParameter; ",")* ")" ":" Category:QualifiedName "=" Body:QuoteMatchBody ";"
@@ -64,9 +64,14 @@ syntax module Nitrogen
                        lowers Grammar.QuoteMatchArm(optional Grammar.QuoteCaptures Captures, text Pattern, text Result);
   syntax QuoteCaptures = "(" Parameters:(QuoteParameter; ",")* ")"
                        lowers Grammar.QuoteCaptures(sequence Grammar.QuoteParameter Parameters);
-  syntax QuoteParameter = Name:Identifier ":" Category:QualifiedName List:ListMarker?
-                       lowers Grammar.QuoteParameter(text Name, text Category, optional Core.Text List);
+  syntax QuoteParameter = Name:Identifier ":" Descendant:DescendantMarker? Category:QualifiedName List:ListMarker?
+                       lowers Grammar.QuoteParameter(text Name, text Category, optional Core.Text List, optional Core.Text Descendant);
   syntax ListMarker = Value:"*" lowers text Core.Text Value;
+  syntax DescendantMarker = Value:".." lowers text Core.Text Value;
+  syntax NamedPattern = "pattern" Name:Identifier ":" Category:QualifiedName "=" "|"? Alternatives:(NamedPatternAlternative; "|")+ ";"
+                       lowers Grammar.NamedPattern(text Name, text Category, sequence Grammar.NamedPatternAlternative Alternatives);
+  syntax NamedPatternAlternative = Captures:QuoteCaptures? Pattern:TemplateString
+                       lowers Grammar.NamedPatternAlternative(optional Grammar.QuoteCaptures Captures, text Pattern);
   syntax HelperArgument = Name:Identifier lowers text Core.Text Name;
   // Grammar functions (spec: grammar functions): evaluated when the grammar is compiled.
   syntax GrammarFunction = "syntax"? "function" Name:Identifier "(" Parameters:(QuoteParameter; ",")* ")" ":" ReturnType:QualifiedName "="
@@ -79,6 +84,9 @@ syntax module Nitrogen
                           lowers Grammar.Builtin(text SymbolKind, optional Core.Text Within, sequence Core.Text Names);
   syntax BuiltinName    = Value:QualifiedName  lowers text Core.Text Value;
   syntax InKind         = "in" Name:Identifier  lowers text Core.Text Name;
+  syntax ContextDeclaration = "context" Name:Identifier ";" declares contextFlag Name
+                          lowers Grammar.ContextDeclaration(text Name);
+  syntax ContextName = Name:QualifiedName references? contextFlag Name lowers text Core.Text Name;
   syntax Using          = "using" Module:QualifiedName ";"  references? module Module  lowers Grammar.Using(text Module);
   syntax TokenRule      = "token" Name:Identifier "=" Body:Expression Except:ExceptList? ";"  declares rule Name
                           lowers Grammar.TokenRule(text Name, Body, optional Grammar.Except Except);
@@ -159,8 +167,10 @@ syntax module Nitrogen
   syntax Check          = "check" Code:CheckCode? Condition:CsCond ":" Message:CsMessage At:CheckAt? ";"
                           lowers Grammar.Check(optional text Code, text Condition, text Message, optional Core.Text At);
   syntax CheckAt        = "at" Name:Identifier  lowers text Core.Text Name;
-  syntax MatchDiagnostic = "match" Captures:QuoteCaptures? Pattern:TemplateString "=>" Severity:("warning" / "error") Code:CheckCode ":" Message:CsCode ";"
-                          lowers Grammar.MatchDiagnostic(optional Grammar.QuoteCaptures Captures, text Pattern, text Severity, text Code, text Message);
+  syntax MatchDiagnostic = "match" Captures:QuoteCaptures? Pattern:TemplateString Context:MatchContext? "=>" Severity:("warning" / "error") Code:CheckCode ":" Message:CsCode ";"
+                          lowers Grammar.MatchDiagnostic(optional Grammar.QuoteCaptures Captures, text Pattern, text Severity, text Code, text Message, optional Grammar.MatchContext Context);
+  syntax MatchContext   = Kind:("inside" / "parent") Category:QualifiedName? Captures:QuoteCaptures? Pattern:TemplateString
+                          lowers Grammar.MatchContext(text Kind, optional text Category, optional Grammar.QuoteCaptures Captures, text Pattern);
   syntax Assignment     = Target:QualifiedName "=" Value:CsCode ";"  references? property Target  lowers Grammar.Assignment(text Target, text Value);
 
   syntax Expression     = Choices:(Sequence; "/")+  lowers Grammar.Choice(sequence Grammar.Expression Choices);
@@ -171,14 +181,17 @@ syntax module Nitrogen
   syntax PredicateOp    = "!" / "&"  lowers text Core.Text this;
   syntax Postfix        = Body:Primary Operators:RepeatOp*  lowers Grammar.Postfix(Body, sequence Core.Text Operators);
   syntax RepeatOp       = "?" / "*" / "+"  lowers text Core.Text this;
-  syntax Primary        = Conditional / Comprehension / Call / EmptyGroup / StringLiteral / CharClass / Any / Parenthesized / Reference;
+  syntax Primary        = ContextScope / ContextTest / Conditional / Comprehension / Call / EmptyGroup / StringLiteral / CharClass / Any / Parenthesized / Reference;
+  syntax ContextTest = "context" "(" Name:ContextName ")" lowers Grammar.ContextTest(Name);
+  syntax ContextScope = "with" "(" Name:ContextName "=" Value:("true" / "false") ")" Body:Unary
+                          lowers Grammar.ContextScope(Name, text Value, Body);
   syntax Conditional    = "if" Condition:Value "then" Then:Expression "else" Else:Expression  lowers Grammar.If(Condition, Then, Else);
   syntax Comprehension  = Kind:("choice" / "seq") Variable:Identifier "in" From:Value To:RangeTo? Block:Block
                           lowers Grammar.Comprehension(text Kind, text Variable, From, optional Grammar.Value To, Block);
   syntax RangeTo        = ".." Bound:Value  lowers Grammar.RangeTo(Bound);
   syntax Block          = "{" Lets:LetBinding* Where:WhereClause? Body:Expression "}"  lowers Grammar.Block(sequence Grammar.Let Lets, optional Grammar.Value Where, Body);
   syntax WhereClause    = "where" Condition:Value ":"  lowers Grammar.Where(Condition);
-  syntax Call           = Head:CallHead Arguments:(Value; ",")* ")"  lowers Grammar.Call(text Head, sequence Grammar.Value Arguments);
+  syntax Call           = !("context" / "with") Head:CallHead Arguments:(Value; ",")* ")"  lowers Grammar.Call(text Head, sequence Grammar.Value Arguments);
   syntax EmptyGroup     = "(" ")"  lowers Grammar.Empty();
   syntax StringLiteral  = Value:String  lowers Grammar.Literal(text Value);
   syntax Any            = "."  lowers Grammar.Any();
