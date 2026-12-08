@@ -1,7 +1,7 @@
-# 298 — Declarative runtime library and editor diagnostics
+# 299 — Declarative runtime library and editor diagnostics
 
-Status: Implemented locally; integration and live IDE acceptance pending
-Branch: codex/298-declarative-library
+Status: done — merged to main and pushed 2026-12-08 (Gravity issue 299)
+Branch: codex/298-declarative-library (named before renumbering from 298 to 299)
 
 Extract Gravity panel experiment's generic contract/projection/machine infrastructure into Nitrogen.Declarative. Add snapshot-based workspace diagnostics for these authored languages and their consumers without executing application capabilities. Use a separate Counter and Gravity panel consumer. Preserve the primary checkout; no release/publication in scope.
 
