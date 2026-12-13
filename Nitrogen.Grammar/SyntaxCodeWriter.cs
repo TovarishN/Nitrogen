@@ -186,6 +186,14 @@ internal sealed partial class SyntaxCodeWriter
         {
             case ContextTestExpr context:
                 return $"s.TestContext({ContextReference(context.Context,module,implicitModule)})";
+            case ScanExpr scan:
+            {
+                // Quotations have holes a finder cannot read; there the test is not applied.
+                if (_quotationSyntaxOnly) return "true";
+                int finder = Enumerable.Range(0, module.Boundaries.Count)
+                    .First(index => module.Boundaries[index].Name.Name == scan.Boundary.Name);
+                return $"s.Scan(s_boundary{finder})";
+            }
             case ContextScopeExpr context:
             {
                 string child=NewContextHelper(context.Inner,module,implicitModule,minPrecedence,listRepair,rootOnly);
@@ -265,7 +273,7 @@ internal sealed partial class SyntaxCodeWriter
                 return MayBeListOrNull(boundary.Inner, module, implicitModule, aliases);
             case ContextScopeExpr context:
                 return MayBeListOrNull(context.Inner,module,implicitModule,aliases);
-            case ContextTestExpr:
+            case ContextTestExpr or ScanExpr:
             case RepeatExpr or SeparatedListExpr or PredicateExpr:
                 return true;
             case ChoiceExpr choice:
@@ -455,7 +463,7 @@ internal sealed partial class SyntaxCodeWriter
             {
                 RepeatExpr { Kind: RepeatKind.Optional } => "s.PushEmpty();",
                 RepeatExpr or SeparatedListExpr => "s.PushEmptyList();",
-                PredicateExpr or ContextTestExpr => "",
+                PredicateExpr or ContextTestExpr or ScanExpr => "",
                 _ => "s.PushMissing(SyntaxKinds.Error);",
             };
         return "s.PushMissing(" + MissingKind(bare, module, implicitModule) + ");";
@@ -543,6 +551,7 @@ internal sealed partial class SyntaxCodeWriter
     {
         ContextScopeExpr context => Describe(context.Inner),
         ContextTestExpr context => "context("+context.Context.Name+")",
+        ScanExpr scan => "scan(" + scan.Boundary.Name + ")",
         LabeledExpr labeled => Describe(labeled.Inner),
         LiteralExpr literal => "'" + literal.Value + "'",
         ReferenceExpr reference => reference.Name.Substring(reference.Name.LastIndexOf('.') + 1),

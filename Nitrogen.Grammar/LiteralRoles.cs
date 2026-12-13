@@ -111,7 +111,7 @@ internal static class LiteralRoles
                     return Walk(bounded.Body, first, inArgument, wordChoice);
                 case LexicalBoundaryExpr { Kind: LexicalBoundary.Parse } parse:
                     return Walk(parse.Inner, first, inArgument, wordChoice);
-                case ContextTestExpr:
+                case ContextTestExpr or ScanExpr:
                     return true;
                 case ContextScopeExpr context:
                     return Walk(context.Inner,first,inArgument,wordChoice);

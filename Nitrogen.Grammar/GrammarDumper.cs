@@ -148,6 +148,7 @@ public static class GrammarDumper
         ComprehensionExpr c => $"({(c.IsChoice ? "choice" : "seq")} {c.Variable.Name} {Dump(c.From)}" + (c.To is { } to ? " " + Dump(to) : "") + " " + Dump(c.Block) + ")",
         ValueClassExpr c => "(value-class " + (c.Negated ? "^ " : "") + string.Join(" ", c.Items.Select(Dump)) + ")",
         ContextTestExpr c => "(context " + c.Context.Name + ")",
+        ScanExpr scan => "(scan " + scan.Boundary.Name + ")",
         ContextScopeExpr c => "(with " + c.Context.Name + " " + (c.Value ? "true" : "false") + " " + Dump(c.Inner) + ")",
         ReferenceExpr r => $"(ref {r.Name})",
         PredicateExpr p => $"({(p.Kind == PredicateKind.Not ? "not" : "and")} {Dump(p.Inner)})",

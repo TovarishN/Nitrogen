@@ -124,7 +124,7 @@ internal static class QuotationWriter
             {
                 case ReferenceExpr reference:
                     return analysis.Resolve(reference.Name, reference.Span, module, implicitModule) is { } symbol ? RuleEnds(symbol, position) : new();
-                case ContextTestExpr: return new HashSet<int> { position };
+                case ContextTestExpr or ScanExpr: return new HashSet<int> { position };
                 case ContextScopeExpr context: return Ends(context.Inner,module,implicitModule,position);
                 case LabeledExpr labeled: return Ends(labeled.Inner, module, implicitModule, position);
                 case SequenceExpr sequence:
