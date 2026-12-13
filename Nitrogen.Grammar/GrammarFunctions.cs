@@ -60,6 +60,11 @@ public static partial class GrammarFunctions
         Expr Inline(Expr body, ModuleDecl module, bool inToken) => Map(body, expr =>
         {
             if (expr is not GrammarCallExpr call) return null;
+            if (ScanTest(call, module, registry) is { } scan)
+            {
+                onExpanded?.Invoke(call, scan);
+                return scan;
+            }
             var expansion = evaluator.ExpandCall(call, module, inToken, diagnostics);
             onExpanded?.Invoke(call, expansion);
             if (expansion is null) return new AnyCharExpr(call.Span);
@@ -69,6 +74,19 @@ public static partial class GrammarFunctions
                     call.Span, module.Name));
             return expansion;
         });
+    }
+
+    /// <summary>
+    /// <c>scan(B)</c> with one name, where no grammar function named <c>scan</c> is visible: a scan
+    /// test of boundary <c>B</c>, which validation resolves. Without such a function the call could
+    /// not expand, so an existing function named <c>scan</c> keeps its meaning.
+    /// </summary>
+    static ScanExpr? ScanTest(GrammarCallExpr call, ModuleDecl module, Registry registry)
+    {
+        if (call.Name.Name != "scan" || call.Arguments.Count != 1 || call.Arguments[0] is not NameValueExpr boundary)
+            return null;
+        if (registry.Resolve(call.Name.Name, module, out _) is not null) return null;
+        return new ScanExpr(new NameDecl(boundary.Name, boundary.Span), call.Span);
     }
 
     static bool HasCall(ModuleDecl module) =>

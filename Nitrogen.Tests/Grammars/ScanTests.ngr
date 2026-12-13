@@ -1,0 +1,14 @@
+syntax module ScanTests
+{
+    boundary Arrow = Nitrogen.Tests.ScanFixtureScanner.FindArrow;
+    token Name = ['a'..'z']+;
+
+    syntax Lambda = scan(Arrow) Parameter:Name "=>" Body:Name;
+    syntax Call = Target:Name "(" Argument:Name ")";
+    syntax Item = Lambda / Call;
+    syntax Plain = !scan(Arrow) Value:Name;
+
+    // A word's scan reads past the word, so an edit there must not reuse it.
+    syntax Word = !scan(Arrow) Value:Name;
+    syntax Line = Words:Word* Tail:(Name "=>" Name)?;
+}

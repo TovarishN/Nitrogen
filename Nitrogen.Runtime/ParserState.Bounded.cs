@@ -97,6 +97,32 @@ public unsafe ref partial struct ParserState
         }
     }
 
+    /// <summary>
+    /// <c>scan(B)</c>: whether the boundary finder reports an end at the current position. It
+    /// consumes nothing, and everything the finder read is recorded for incremental reuse, on
+    /// failure as well as success. In a quotation, whose text has holes, the test is not applied.
+    /// </summary>
+    public bool Scan(delegate*<ref BoundaryInput, int> find)
+    {
+        if (InTemplate) return true;
+        int examined = -1;
+        var scanner = new BoundaryInput(_text, Position, ref examined);
+        int end;
+        try
+        {
+            end = find(ref scanner);
+        }
+        finally
+        {
+            if (examined >= 0) MarkRead(examined);
+        }
+        if (end == -1) return false;
+        if (end < Position || end > _text.Length)
+            throw new ArgumentOutOfRangeException(nameof(end), end, "The boundary must be in the enclosing input.");
+        MarkRead(end);
+        return true;
+    }
+
     /// <summary>Stops a quotation when it reaches syntax that requires a configured boundary finder.</summary>
     public bool RejectBoundedQuotation() => throw new BoundedQuotationException(Position);
 }

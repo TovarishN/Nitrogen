@@ -629,6 +629,12 @@ public static class GrammarValidator
                     _analysis.ResolveContext(context.Context, module, implicitModule, Report);
                     if(inToken) Report(GrammarCodes.ContextInToken,"grammar context operations require syntax rules",context.Span,module);
                     break;
+                case ScanExpr scan:
+                    if (!module.Boundaries.Any(boundary => boundary.Name.Name == scan.Boundary.Name))
+                        Report(GrammarCodes.LexicalBlock, $"unknown boundary '{scan.Boundary.Name}'", scan.Boundary.Span, module);
+                    if (inToken)
+                        Report(GrammarCodes.LexicalBlock, "scan tests require syntax rules", scan.Span, module);
+                    break;
                 case RepeatExpr repeat:
                     if(repeat.Kind != RepeatKind.Optional && _analysis.IsNullable(repeat.Inner,module,implicitModule) && ContainsContext(repeat.Inner,module,implicitModule))
                         Report(GrammarCodes.NullableContextRepeat,"a repeated context expression must consume input",repeat.Span,module);

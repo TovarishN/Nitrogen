@@ -434,6 +434,8 @@ internal sealed class CommitAnalysis
             }
             case ContextTestExpr context:
                 return "context("+context.Context.Name+")";
+            case ScanExpr scan:
+                return "scan(" + scan.Boundary.Name + ")";
             case ContextScopeExpr context:
                 return "with("+context.Context.Name+" = "+(context.Value?"true":"false")+") "+Render(context.Inner,true);
             case LabeledExpr labeled:
@@ -569,6 +571,7 @@ internal sealed class CommitAnalysis
                 result = FirstOfItems(sequence.Items, 0, sequence.Items.Count);
                 break;
             case ContextTestExpr:
+            case ScanExpr:
             case PredicateExpr:
                 result = Lookahead.Empty;
                 break;
@@ -1018,6 +1021,7 @@ internal sealed class CommitAnalysis
                 result = occurrence.Index == 0 ? ConcreteFirst(list.Separator).Union(Follow(list)) : ConcreteFirst(list.Item);
                 break;
             case ContextTestExpr:
+            case ScanExpr:
             case PredicateExpr:
                 result = Lookahead.Empty;
                 break;

@@ -23,6 +23,9 @@ public sealed record BoundaryDecl(NameDecl Name, NameDecl Method, GrammarSpan Sp
 
 public sealed record BoundedExpr(NameDecl Boundary, Expr Body, GrammarSpan Span) : Expr(Span);
 
+/// <summary><c>scan(B)</c>: matches the empty string where boundary finder <c>B</c> reports an end.</summary>
+public sealed record ScanExpr(NameDecl Boundary, GrammarSpan Span) : Expr(Span);
+
 public sealed record ContextTestExpr(NameDecl Context, GrammarSpan Span) : Expr(Span);
 public sealed record ContextScopeExpr(NameDecl Context, bool Value, Expr Inner, GrammarSpan Span) : Expr(Span);
 
